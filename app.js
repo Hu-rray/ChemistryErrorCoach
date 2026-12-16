@@ -37,7 +37,7 @@ function how(){
  return intro(-1,s.from&&s.from!=="home"?"return":"home","How it works","A coach for your thinking, not an answer generator.")+`<div class="stack">${[
  ["Share your attempt","Start with your own work, even if it is incomplete."],
  ["Review your reasoning","Confirm what the coach recognizes in your solution."],
- ["Learn through questions","Explore the mistake and receive hints when needed. If your answer is correct, explain why it works."],
+ ["Learn through questions","Explore the mistake and receive hints when needed. If your answer is correct, explain why it works. You can use two hints and review a sample explanation if you’re still unsure."],
  ["Correct your work","Revise your original solution yourself."],
  ["Practice independently","Solve a new problem without hints or answers."]].map(([h,p],i)=>`<section class="card"><h2>${i+1}. ${h}</h2><p>${p}</p></section>`).join("")}</div>`+actions(button("records","Learning history","secondary")+button("new","Get started →"),"between");
 }
@@ -100,13 +100,30 @@ function form(mode){
  return `${label}
  <textarea id="${mode}Steps" maxlength="3200" data-field="${mode}Reason" placeholder="${mode==="explain"?"Explain why your steps work…":"Write your calculation steps here…"}">${esc(s[mode+"Reason"])}</textarea>${mode==="explain"?"":`<label class="field">Final answer<span class="pair"><input type="text" inputmode="${practicing?"numeric":"decimal"}" maxlength="80" data-field="${mode}Answer" value="${esc(s[mode+"Answer"])}" placeholder="Enter your answer"><span>${esc(p.targetUnit)} ${esc(p.target)}</span></span></label>`}`;
 }
+function explanationPanel(a){
+ const used=s.explanationHints.length;
+ const clues=s.explanationHints.map((hint,i)=>`<div class="reason-clue"><strong>Hint ${i+1} of 2</strong><p>${esc(hint)}</p></div>`).join("");
+ const help=s.pendingHint&&used<2
+  ?button("explanation-hint",`Hint ${used+1} of 2`,"secondary")
+  :button("unsure",used===2?"I’m still not sure":"I’m not sure","text-link");
+ const next=used===2?'<p class="small next-try">Try once more. If you’re still unsure, we’ll walk through an example answer together.</p>':"";
+ return note("Your final answer is correct. Let’s check your reasoning.","okay")+note(a.explain,"bubble")+
+  `<div aria-live="polite">${clues}</div>`+form("explain")+
+  (s.feedback?note(s.feedback,"warning"):"")+next+actions(help+button("check-explain","Check my reasoning"),"explain-actions");
+}
 function learn(){
  const a=s.a, mode=a.correct?"explain":"revise";
  let coach="";
- if(s.learned)coach=note(s.learned.feedback,"okay")+`<p class="bubble">${a.correct?"Answer confirmed":"Revised answer"} · <strong>${esc(s.learned.answer)}</strong></p>`+actions(button("practice",s.exercise?"Resume practice →":"Practice on your own →"))+(s.exercise?"":'<p class="small">Practice the same skill with a new reaction and whole numbers.</p>');
- else if(a.correct||s.revise){
-  coach=(a.correct?note("Your final answer is correct. Let’s check your reasoning.","okay")+note(a.explain,"bubble"):note(a.why,"bubble"))+form(mode)+
-   (s.feedback?note(s.feedback,"warning"):"")+actions(button("check-"+mode,a.correct?"Check my reasoning":"Check my revision"));
+ if(s.learned){
+  const review=s.learned.guided
+   ?note(a.explain,"bubble")+`<div class="model-answer"><h3>Example explanation</h3><p class="pre">${esc(s.learned.feedback)}</p></div><p class="small next-try">Read the example, then try the same idea on a new problem.</p>`
+   :note(s.learned.feedback,"okay");
+  coach=review+`<p class="bubble">${a.correct?"Answer confirmed":"Revised answer"} · <strong>${esc(s.learned.answer)}</strong></p>`+
+   actions(button("practice",s.exercise?"Resume practice →":"Practice on your own →"));
+ }else if(a.correct){
+  coach=explanationPanel(a);
+ }else if(s.revise){
+  coach=note(a.why,"bubble")+form(mode)+(s.feedback?note(s.feedback,"warning"):"")+actions(button("check-revise","Check my revision"));
  }else{
   coach=note(a.question,"bubble")+`<div role="group" aria-label="Choose one answer">${a.options.map((o,i)=>`<button data-act="option-${i}" class="choice ${s.choice===i?"picked":""}" aria-pressed="${s.choice===i}">${esc(o)}</button>`).join("")}</div>`+
    (s.hint?note(a.hint):"")+(s.retry?note(a.retry,"warning"):"")+actions((s.retry?button("revise","Explain this step","text-link"):"")+button("hint","Hint","secondary",s.hint)+button("choice","Check my reasoning","btn",s.choice==null));
@@ -139,8 +156,8 @@ async function loadExercise(){
  if(s.exercise && recent.at(-1)!==s.exercise.id)recent=[...recent,s.exercise.id];
  const payload={
   params:a.params,equation:a.balanced,problem:s.work.problem,attempt:s.work.solution,
-  concept:a.concept||"",diagnosis:a.correct?"Correct final quantity":a.why||a.question||"",
-  reflection:(a.correct?s.explainReason:s.reviseReason)||"",feedback:s.learned?.feedback||"",
+  concept:a.concept||"",diagnosis:s.learned?.guided?"Correct final quantity. The coach modeled the reasoning after two hints.":a.correct?"Correct final quantity":a.why||a.question||"",
+  reflection:(a.correct?s.explainReason:s.reviseReason)||"",feedback:(s.learned?.feedback||"").slice(0,1500),
   practiceFeedback:s.practiceFeedback||s.completed?.feedback||"",recent:recent.slice(-64)
  };
  const status=document.createElement("div");
@@ -173,8 +190,8 @@ function summary(){
  const a=s.a,p=s.exercise.params,units=[p.givenUnit,...(p.givenUnit==="g"?["mol"]:[]),"mol",...(p.targetUnit==="g"?["g"]:[])];
  const points=[...(p.givenUnit==="g"?["Convert grams to moles using molar mass."]:[]),"Apply the mole ratio from a balanced equation.",...(p.targetUnit==="g"?["Convert moles back to mass."]:[])];
  return progress(4)+`<section class="result"><div class="result-top"><span class="success">${icon("check")}</span><h1>Great work!</h1>
- <p>${a.correct?"You explained your reasoning":"You understood your mistake"} and solved a new problem on your own.</p></div><hr>
- <div class="three scores">${[["Initial answer",a.initial,a.correct?"Correct":"Needs revision"],[a.correct?"Verified answer":"Revised answer",s.learned.answer,a.correct?"Explained":"Corrected"],["New problem",s.completed.answer+" "+p.target,"Independent"]].map(([h,n,t],i)=>`<div>${h}<strong class="${i||a.correct?"good":""}">${esc(n)}</strong><span class="small">${t}</span></div>`).join("")}</div><hr>
+ <p>${s.learned.guided?"You reviewed an example explanation":a.correct?"You explained your reasoning":"You understood your mistake"} and solved a new problem on your own.</p></div><hr>
+ <div class="three scores">${[["Initial answer",a.initial,a.correct?"Correct":"Needs revision"],[s.learned.guided?"Guided review":a.correct?"Verified answer":"Revised answer",s.learned.answer,s.learned.guided?"Example reviewed":a.correct?"Explained":"Corrected"],["New problem",s.completed.answer+" "+p.target,"Independent"]].map(([h,n,t],i)=>`<div>${h}<strong class="${i||a.correct?"good":""}">${esc(n)}</strong><span class="small">${t}</span></div>`).join("")}</div><hr>
  <h2>What you learned</h2><p class="small">${esc(s.exercise.balanced)} · ${esc(s.exercise.displayAmount)} ${esc(p.givenUnit)} ${esc(p.source)} → ${esc(s.completed.answer)} ${esc(p.target)}</p>${points.map(v=>`<p class="learned">${icon("check")}${v}</p>`).join("")}
  <h2>Remember for next time</h2>${!a.local?`<p>${esc(a.concept)}</p>`:""}<div class="units">${units.map(u=>`<b>${esc(u)}</b>`).join(" → ")}</div>
  ${actions(button("home","Back to home","text-link")+button("new","Start another problem","secondary")+button("different","Practice again →"),"between")}</section>`;
@@ -191,13 +208,13 @@ function logResult(){
  try{
   const key="chemistry-coach-history";
   const history=JSON.parse(localStorage.getItem(key)||"[]");
-  history.push({time:new Date().toISOString(),seconds:Math.round((Date.now()-s.started)/1000),correct:s.a.correct,hints:s.hints,tries:s.tries,practiceTries:s.practiceTries,local:s.a.local});
+  history.push({time:new Date().toISOString(),seconds:Math.round((Date.now()-s.started)/1000),correct:s.a.correct,guided:!!s.learned?.guided,hints:s.hints,tries:s.tries,practiceTries:s.practiceTries,local:s.a.local});
   localStorage.setItem(key,JSON.stringify(history.slice(-100)));
  }catch{}
 }
 async function analyze(local){
  const a=await api("analyze",{...s.work,local});
- Object.assign(s,{a,exercise:null,practicePhoto:null,transcript:null,choice:null,revise:false,hint:false,retry:false,feedback:"",learned:null,practiceFeedback:"",completed:null});
+ Object.assign(s,{a,exercise:null,practicePhoto:null,transcript:null,choice:null,revise:false,hint:false,hints:0,tries:0,explanationHints:[],pendingHint:"",retry:false,feedback:"",learned:null,practiceFeedback:"",completed:null});
  for(const k of ["explainReason","reviseReason","reviseAnswer","practiceReason","practiceAnswer"])s[k]="";
  go("learn");
 }
@@ -206,7 +223,7 @@ async function run(act){
  if(act==="records"){
   let rows=[];
   try{rows=JSON.parse(localStorage.getItem("chemistry-coach-history")||"[]")}catch{}
-  const content=rows.slice(-10).reverse().map(r=>`<div class="step"><strong>${esc(new Date(r.time).toLocaleString())}</strong><br>${r.correct?"Initially correct":"Revised answer"} · ${esc(r.hints)} hints · ${esc(r.practiceTries)} practice submissions · ${esc(r.seconds)} s</div>`).join("");
+  const content=rows.slice(-10).reverse().map(r=>`<div class="step"><strong>${esc(new Date(r.time).toLocaleString())}</strong><br>${r.correct?"Initially correct":"Revised answer"}${r.guided?" · Example reviewed":""} · ${esc(r.hints)} hints · ${esc(r.practiceTries)} practice submissions · ${esc(r.seconds)} s</div>`).join("");
   popup("Learning history",'<p>Recent completed problems on this browser.</p>'+(content||'<p>No completed problems yet.</p>'),rows.length?button("erase","Clear history","secondary"):"");return;
  }
  if(act==="erase"){popup("Clear saved history?","<p>This removes learning records on this browser.</p>",button("erase-yes","Clear history"));return}
@@ -259,7 +276,13 @@ async function run(act){
  if(act==="back-review"){go("review");return}
  if(act==="back-learn"){go("learn");return}
  if(act.startsWith("option-")){s.choice=Number(act.slice(7));s.retry=false}
- else if(act==="hint"){s.hint=true;s.hints++}
+ else if(act==="explanation-hint"){
+  if(!s.pendingHint||s.learned||s.explanationHints.length>=2)return;
+  s.explanationHints.push(s.pendingHint);
+  s.pendingHint="";
+  s.feedback="";
+  s.hints++;
+ }else if(act==="hint"){s.hint=true;s.hints++}
  else if(act==="choice"){
   s.tries++;
   if(s.choice===s.a.answerIndex)s.revise=true;
@@ -277,10 +300,26 @@ async function run(act){
   modal.close();
   await loadExercise();return;
  }
- else if(act.startsWith("check-")){
+ else if(act==="unsure"||act==="check-explain"){
+  if(!s.a.correct||s.learned)return;
+  const unsure=act==="unsure",reason=s.explainReason.trim();
+  if(!reason&&!unsure)throw Error("Write a short explanation or use the help option beside Check my reasoning.");
+  const result=await api("check",{mode:"explain",params:s.a.params,equation:s.a.balanced,question:s.a.explain,
+   local:s.a.local,reason,unsure,shownHints:s.explanationHints});
+  s.tries++;
+  if(result.ok||result.guided){
+   s.learned=result;
+   s.pendingHint="";
+   if(unsure)s.explainReason="I’m not sure.";
+  }else{
+   s.feedback=result.feedback;
+   s.pendingHint=result.nextHint;
+  }
+ }
+ else if(act==="check-revise"||act==="check-practice"){
   const mode=act.slice(6),reason=s[mode+"Reason"].trim(),answer=s[mode+"Answer"]||"";
   if(mode==="practice"&&s.practicePhoto&&!s.transcript&&(!reason||!answer.trim()))throw Error("Click Read photo to transcribe your work, or complete both fields by typing.");
-  if(!reason||(!answer.trim()&&mode!=="explain"))throw Error("Show your reasoning and complete all fields first.");
+  if(!reason||!answer.trim())throw Error("Show your reasoning and complete all fields first.");
   const problem=mode==="practice"?{practiceId:s.exercise.id}:{params:s.a.params,equation:s.a.balanced,question:s.a.explain};
   const result=await api("check",{...problem,local:s.a.local,mode,reason,answer});
   if(mode==="practice"){
@@ -339,7 +378,7 @@ document.addEventListener("click",async e=>{
  busy=true;
  const block=[...document.querySelectorAll("button:not(:disabled),textarea,input")];
  block.forEach(node=>node.disabled=true);
- if(["analyze","use-ai","review","read-practice"].includes(act)||act.startsWith("check-")){
+ if(["analyze","use-ai","review","read-practice","unsure"].includes(act)||act.startsWith("check-")){
   b.classList.add("busy");b.textContent=act==="review"||act==="read-practice"?"Reading…":"Checking…";
  }
  try{await run(act)}

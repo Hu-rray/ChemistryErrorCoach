@@ -40,6 +40,12 @@ The Windows launchers use Python 3.11 if installed in its default per-user locat
 
 Going **Home** or refreshing the page clears work in progress.
 
+### Get help explaining a correct answer
+
+Select **Check my reasoning** after you explain your solution. If you are stuck, select **I’m not sure**. When the coach asks for another try, select **Hint 1 of 2** for a clue. Try again to unlock **Hint 2 of 2** if you need it. Only hints you open count.
+
+After both hints, try once more or select **I’m still not sure**. If the reasoning still needs work, the coach shows an **Example explanation**. Read it and select **Practice on your own** to continue. The summary and learning history distinguish a guided review from a successful explanation. Independent practice still has no hints.
+
 ### Submit handwritten practice work
 
 1. Under **Try it on your own**, choose **Upload handwritten work** and select one clear photo. You can enlarge, replace, or remove the preview.

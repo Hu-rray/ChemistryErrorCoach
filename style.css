@@ -137,3 +137,12 @@ label.field + textarea{margin-top:7px;font-size:.94rem}
 @media(max-width:520px){.result .actions .btn{width:100%}.practice .label-line{flex-wrap:wrap}}
 .generating{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:max-content;max-width:92vw;display:flex;align-items:center;gap:12px;border-radius:12px;padding:14px 20px;background:#183a87;color:white;box-shadow:0 5px 24px #162f6538;z-index:3}
 .generating:before{content:"";border:2px solid white;border-right-color:transparent;border-radius:50%;width:15px;height:15px;flex:none;animation:spin .8s linear infinite}
+
+.reason-clue,.model-answer{margin-top:10px;border-radius:9px;padding:13px 15px;background:#f1f5ff;border:1px solid #dce6ff}
+.reason-clue strong,.model-answer h3{display:block;color:#2f51b0;font-size:.92rem;margin-bottom:4px}
+.reason-clue p,.model-answer p{line-height:1.55}
+.model-answer{background:#f0f8fa;border-color:#cce6ea}
+.model-answer h3{color:#216371;font-size:1rem}
+.next-try{margin-top:12px}
+.explain-actions{margin-top:15px;justify-content:space-between}
+@media(max-width:450px){.explain-actions button{width:100%}}

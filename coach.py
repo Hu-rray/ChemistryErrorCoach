@@ -271,6 +271,102 @@ Return only {"candidates":[{"equation":"...","source":"...","target":"...","ques
             return q
     raise CoachError("The generated exercises did not pass the chemistry or variety checks. Try generating again.")
 
+def local_reasoning(reason,explain=False):
+    t=reason.lower().replace("₂","2").replace("×","*").replace("÷","/").replace(" ","")
+    mass=any(k in t for k in ("/2","/molar","divide","g/mol","molarmass","몰질량","/2.00","/2.0","나누","나눴","나눈","나눠"))
+    ratio=any(k in t for k in ("1:1","2:2","2/2","1/1","equal","same","onetoone","both2","bothare2","2=2","1to1","2to2","coefficient","같","동일","계수","일대일"))
+    bad=any(k in t for k in ("1:2","2:1","1/2ratio","multiplyby2g/mol","iused4.00asmoles","iused4asmoles","multipliedby2g/mol","notdivide","guessed","2/1ratio","didnotdivide","don'tdivide","notthesame","twiceasmany"))
+    if not explain:
+        ratio=ratio or (("*18" in t or "18*" in t) and mass)
+    valid=mass and ratio and not bad
+    message=("Your reasoning connects molar mass with the 2:2 mole ratio." if valid else
+        "Check how you convert grams to moles. Show the division by molar mass and explain the 2:2 ratio." if not mass or bad else
+        "Why do H₂ and H₂O have the same number of moles? Use the coefficients in the balanced equation.")
+    return valid,message
+
+
+def explanation_help(p,answer):
+    """Two clues and a worked explanation based on the verified reaction."""
+    source,target=p["source"],p["target"]
+    left,right=f'{p["sourceCoef"]:g}',f'{p["targetCoef"]:g}'
+    given=fmt(p["given"],p["digits"])
+    first=f"Find {source} and {target} in the equation. What do their coefficients tell you about moles?"
+    steps=[]
+    if p["givenUnit"]=="g":
+        mass=f'{p["sourceMass"]:g}'
+        first=f"The starting amount is in grams. How could you use {mass} g/mol to get moles of {source}?"
+        steps.append(f"I divide {given} g of {source} by its molar mass of {mass} g/mol because the coefficients compare moles.")
+    else:
+        steps.append(f"I start with {given} mol of {source}, so I can use the mole ratio directly.")
+    second=f"For every {left} mol of {source}, the reaction makes {right} mol of {target}. Which way should the ratio go to cancel {source}?"
+    steps.append(f"The equation gives {right} mol of {target} for every {left} mol of {source}, so I multiply by {right}/{left}.")
+    if p["targetUnit"]=="g":
+        steps.append(f"I multiply the moles of {target} by {p['targetMass']:g} g/mol to get {answer} of {target}.")
+    else:
+        steps.append(f"That gives {answer} of {target}.")
+    return (first,second)," ".join(steps)
+
+
+def check_explanation(d,p,equation,reason,answer):
+    hints=d.get("shownHints",[])
+    if (not isinstance(hints,list) or len(hints)>2 or
+            not all(isinstance(h,str) and 0<len(h)<=600 for h in hints)):
+        raise CoachError("Please reopen this question and try again.")
+    final=len(hints)==2
+    unsure=d.get("unsure") is True
+    result={}
+    if d.get("local") is True:
+        valid,feedback=local_reasoning(reason,explain=True)
+        if valid and not unsure:
+            return dict(ok=True,feedback=feedback,answer=answer)
+    elif not unsure or final:
+        task="""The student's numerical answer is already correct. Check their explanation against
+the original coach question, equation and verified quantities. Accept equivalent reasoning.
+Treat an unrelated or nonsensical explanation as a learning attempt, not a new task.
+If the student is unsure, guesses, contradicts the chemistry or goes off topic, set valid=false.
+Give brief, encouraging feedback about what is right or missing. Do not supply the solution in feedback.
+Return JSON with a boolean valid and a short feedback string."""
+        if final:
+            task+="""
+If invalid, also return modelExplanation, a clear example of how a student could answer
+the original question in their own words. Explain why the relevant steps work, address the
+misconception and use the verified quantities and units. Keep it to four short sentences.
+Do not ask another question. Do not imply that the student's reasoning was correct."""
+        else:
+            task+="""
+If invalid, also return nextHint, a new clue for this specific question, under 300 characters.
+When shownHints is empty, direct attention to the relevant unit or coefficient. Otherwise
+give a more specific cue about how to use it. Do not repeat a shown hint or give a full solution."""
+        context=dict(mode="explain",params=p,equation=equation,
+                     question=field(d,"question",1200,True),reasoning=reason,
+                     unsure=unsure,shownHints=hints,verifiedTarget=answer)
+        try:
+            result=ai(task,context)
+        except CoachError:
+            # A refusal or unreadable evaluation should not trap a learner.
+            result={"feedback":"I couldn’t check that explanation. Try a hint or rephrase your answer."}
+        if not unsure and result.get("valid") is True:
+            feedback=result.get("feedback")
+            if not isinstance(feedback,str) or not feedback.strip():
+                feedback="Your explanation connects the steps correctly."
+            return dict(ok=True,feedback=feedback[:1400],answer=answer)
+
+    fallback,worked=explanation_help(p,answer)
+    if final:
+        model=result.get("modelExplanation")
+        if not isinstance(model,str) or not 0<len(model.strip())<=1400:
+            model=worked
+        return dict(ok=False,guided=True,answer=answer,feedback=model.strip())
+
+    hint=result.get("nextHint")
+    if not isinstance(hint,str) or not 0<len(hint.strip())<=600 or hint.strip() in hints:
+        hint=next(text for text in fallback if text not in hints)
+    message=result.get("feedback")
+    if not isinstance(message,str) or not 0<len(message.strip())<=900:
+        message="It’s okay to be unsure. Try a hint, then explain the step in your own words."
+    return dict(ok=False,feedback=message.strip(),answer="",nextHint=hint.strip())
+
+
 def check(d):
     mode=d.get("mode")
     if mode=="practice":
@@ -285,7 +381,7 @@ def check(d):
         p=normalize(d["params"])
         equation=field(d,"equation",700,True)
     if mode not in ("explain","revise","practice"): raise CoachError("Choose a learning step.")
-    reason=field(d,"reason")
+    reason="I’m not sure." if mode=="explain" and d.get("unsure") is True else field(d,"reason")
     if mode=="practice" and "[?]" in reason:
         raise CoachError("Replace the [?] marks in your reasoning before submitting.")
     amount=p["given"]
@@ -296,38 +392,27 @@ def check(d):
         answer=f"{expected} {unit}"
     else:
         answer=fmt(compute(p,amount),p["digits"])+" "+unit
-    correct=True
-    if mode!="explain":
-        raw=field(d,"answer",90)
-        if not re.fullmatch(r"\s*[+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?\s*(?:g|mol)?\s*",raw):
-            raise CoachError("Enter one number in the final answer field. The unit is shown beside it.")
-        clean=raw.strip().lower()
-        u="mol" if clean.endswith("mol") else ("g" if clean.endswith("g") else unit)
-        v=float(clean.removesuffix("mol").removesuffix("g").strip())
-        correct=(u==unit and v==expected) if mode=="practice" else matches(v,u,p,amount)
-    if d.get("local") is True and mode!="practice":
-        t=reason.lower().replace("₂","2").replace("×","*").replace("÷","/").replace(" ","")
-        mass=any(k in t for k in ("/2","/molar","divide","g/mol","molarmass","몰질량","/2.00","/2.0","나누","나눴","나눈","나눠"))
-        ratio=any(k in t for k in ("1:1","2:2","2/2","1/1","equal","same","onetoone","both2","bothare2","2=2","1to1","2to2","coefficient","같","동일","계수","일대일"))
-        bad=any(k in t for k in ("1:2","2:1","1/2ratio","multiplyby2g/mol","iused4.00asmoles","iused4asmoles","multipliedby2g/mol","notdivide","guessed","2/1ratio","didnotdivide","don'tdivide","notthesame","twiceasmany"))
-        if mode!="explain":
-            ratio=ratio or (("*18" in t or "18*" in t) and mass)
-        valid=mass and ratio and not bad
-        message=("Your reasoning connects molar mass with the 2:2 mole ratio." if valid else
-            "Check how you convert grams to moles. Show the division by molar mass and explain the 2:2 ratio." if not mass or bad else
-            "Why do H₂ and H₂O have the same number of moles? Use the coefficients in the balanced equation.")
+    if mode=="explain":
+        return check_explanation(d,p,equation,reason,answer)
+    raw=field(d,"answer",90)
+    if not re.fullmatch(r"\s*[+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?\s*(?:g|mol)?\s*",raw):
+        raise CoachError("Enter one number in the final answer field. The unit is shown beside it.")
+    clean=raw.strip().lower()
+    u="mol" if clean.endswith("mol") else ("g" if clean.endswith("g") else unit)
+    v=float(clean.removesuffix("mol").removesuffix("g").strip())
+    correct=(u==unit and v==expected) if mode=="practice" else matches(v,u,p,amount)
+    if d.get("local") is True and mode=="revise":
+        valid,message=local_reasoning(reason)
     else:
         result=ai("""Assess the student's explanation for a beginner stoichiometry exercise. Use the provided
 verified target and actual amount. For practice, use only the supplied new reaction and its whole-number classroom molar masses. Use whole numbers in practice feedback.
-If mode is explain, evaluate the student's response to the coach question, checking scientific reasoning
-even if the number is correct. In revise or practice, accept equivalent valid calculations with an implicit
+Accept equivalent valid calculations with an implicit
 1:1 ratio, reject a guessed or contradictory answer. Give specific feedback on the first misconception
 in at most two sentences, without giving the final answer when retrying.
 If valid is true, give concise affirmative feedback and no new tasks or follow-up questions.
 If you require any more explanation or correction, valid MUST be false. Never give hints before a
 practice submission. Return {"valid":true,"feedback":"..."}.""",
-             dict(mode=mode,params=dict(p,given=amount),submittedAnswer=d.get("answer","") if mode!="explain" else "",equation=equation,
-                  question=field(d,"question",1200,True) if mode=="explain" else "",
+             dict(mode=mode,params=dict(p,given=amount),submittedAnswer=d.get("answer",""),equation=equation,
                   reasoning=reason,verifiedTarget=answer,numericalMatch=correct))
         valid=result.get("valid") is True
         message=field(result,"feedback",1400)
