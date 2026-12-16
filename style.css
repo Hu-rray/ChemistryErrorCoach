@@ -53,10 +53,10 @@ footer .wrap:before,footer .wrap:after{content:"";height:1px;width:27px;backgrou
 body:has(.page-home){background:var(--cream)}
 main.page-home{margin-block:0 46px}
 .hero{display:grid;grid-template-columns:54% 46%;align-items:center;padding-block:40px 34px;isolation:isolate}
-.hero-copy{z-index:1;min-width:0}
+.hero-copy{z-index:1;min-width:0;width:100%;container-type:inline-size}
 .eyebrow{display:flex;align-items:center;gap:9px;color:var(--claret);letter-spacing:.15em}
 .eyebrow svg{height:21px;width:21px;transform:rotate(-16deg)}
-.hero h1{font:700 clamp(2.1rem,4.8vw,3.49rem)/1.12 var(--serif);letter-spacing:-.05em;margin:18px 0 28px}
+.hero h1{font:700 clamp(1.4rem,3.3vw,2.55rem)/1.12 var(--serif);font-size:clamp(1.15rem,6.55cqi,2.6rem);letter-spacing:-.05em;margin:18px 0 28px}
 .hero h1 em{font-weight:400;letter-spacing:-.043em;font-size:1.16em}
 .hero h1 span{position:relative;display:inline-block}
 .hero h1 svg{position:absolute;bottom:-.08em;left:0;width:100%;height:.19em;fill:#f7b538;stroke:none;z-index:-1;transform:rotate(-1.5deg)}
@@ -233,8 +233,8 @@ label.field + textarea{margin-top:7px;font-size:.94rem}
  .hero{display:flex;flex-direction:column;padding-top:24px;gap:17px;text-align:center;padding-bottom:24px}
  .hero-art{order:-1;width:min(74vw,295px)}
  .signature{font-size:clamp(.8rem,3.25vw,.95rem)}
- .hero h1{font-size:clamp(1.72rem,8.55vw,3.05rem);margin:10px 0 17px}
- .hero-copy>p{font-size:1rem;max-width:420px;line-height:1.55}
+ .hero h1{margin:10px 0 17px}
+ .hero-copy>p{font-size:1rem;max-width:420px;margin-inline:auto;line-height:1.55}
  .eyebrow{font-size:.68rem;justify-content:center}
  .eyebrow svg{height:17px;width:17px}
  .hero .actions{justify-content:center}

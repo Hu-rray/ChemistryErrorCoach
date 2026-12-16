@@ -40,8 +40,8 @@ function home(){
   ["pencil","Try it yourself","Apply what you’ve learned to a fresh practice problem."]
  ];
  return `<section class="hero">
- <div class="hero-copy"><div class="eyebrow">${icon("paw")} Stoichiometry practice</div>
- <h1>Learn from mistakes.<br><em>Master <span>chemistry.<svg viewBox="0 0 276 17" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11Q125 -5 272 8Q280 12 265 12Q150 5 6 16Q-2 16 3 11Z"/></svg></span></em></h1>
+ <div class="hero-copy"><div class="eyebrow">${icon("paw")} CHEMISTRY PRACTICE</div>
+ <h1>Learn from your own mistakes.<br><em>I’ll guide you <span>along the way.<svg viewBox="0 0 276 17" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11Q125 -5 272 8Q280 12 265 12Q150 5 6 16Q-2 16 3 11Z"/></svg></span></em></h1>
  <p>Show me your problem and how you tried to solve it. I’ll help you work through it, one step at a time.</p>
  ${actions(button("new",'Start a new problem '+icon("arrow"))+button("example",icon("sample")+'Try an example',"secondary"))}
  </div>
