@@ -4,7 +4,7 @@ import coach
 import practice
 
 def sample(**changes):
-    row=dict(equation="2NaHCO3 -> Na2CO3 + CO2 + H2O",source="NaHCO3",target="CO2",given=16.8,
+    row=dict(equation="2NaHCO3 -> Na2CO3 + CO2 + H2O",source="NaHCO3",target="CO2",
              question="A baking mixture contains [given]. What [ask] forms during decomposition?")
     return dict(row,**changes)
 
@@ -21,47 +21,82 @@ class GenerationTests(unittest.TestCase):
             self.assertEqual(model.call_args.args[1]["studentReflection"],request()["reflection"])
             for key in ("attempt","problem","diagnosis"):
                 self.assertEqual(model.call_args.args[1][key],request()[key])
-        self.assertIn("16.8 g of NaHCO₃",q["question"])
+        given=q["params"]["given"]
+        self.assertIn(f"{given} g of NaHCO₃",q["question"])
+        self.assertEqual(given%168,0)
+        self.assertNotRegex(q["question"],r"\d\.\d")
         self.assertIn("mass of CO₂",q["question"])
         self.assertNotIn("answer",q)
-        self.assertEqual(q["params"]["sourceMass"],84.01)
-        self.assertEqual(q["params"]["targetMass"],44.01)
+        self.assertEqual(q["params"]["sourceMass"],84)
+        self.assertEqual(q["params"]["targetMass"],44)
         self.assertEqual(practice.exercise(q["id"])["params"],q["params"])
         with patch.object(coach,"ai",return_value={"valid":True,"feedback":"verified"}) as model:
-            d=dict(mode="practice",practiceId=q["id"],answer="4.40",reason="16.8/84.01 * 1/2 * 44.01",local=True)
-            self.assertTrue(coach.check(d)["ok"])
-            self.assertEqual(model.call_args.args[1]["verifiedTarget"],"4.40 g")
+            value=given//168*44
+            d=dict(mode="practice",practiceId=q["id"],answer=str(value),reason=f"{given}/84 * 1/2 * 44",local=True)
+            result=coach.check(d)
+            self.assertTrue(result["ok"])
+            self.assertEqual(result["answer"],f"{value} g")
+            self.assertEqual(model.call_args.args[1]["verifiedTarget"],f"{value} g")
             self.assertEqual(model.call_args.args[1]["equation"],q["balanced"])
-            self.assertFalse(coach.check(dict(d,answer="8.80"))["ok"])
-            self.assertFalse(coach.check(dict(d,answer="4.40 mol"))["ok"])
+            for wrong in (f"{value} mol",str(value+1),str(value+0.001)):
+                self.assertFalse(coach.check(dict(d,answer=wrong))["ok"])
+
+    def test_all_conversions(self):
+        for start in practice.UNITS:
+            for end in practice.UNITS:
+                with self.subTest(start=start,end=end):
+                    original=dict(coach.WATER,given=1.25,givenUnit=start,targetUnit=end)
+                    for scale in range(1,9):
+                        with patch.object(practice.secrets,"choice",side_effect=lambda choices: choices[scale-1]):
+                            q=practice.validate(sample(given=0.75),original,coach.EXAMPLE["equation"],[])
+                        p=q["params"]
+                        self.assertIs(type(p["given"]),int)
+                        self.assertEqual(p["given"],2*scale*(84 if start=="g" else 1))
+                        self.assertEqual(practice.compute(p,p["given"]),scale*(44 if end=="g" else 1))
+
+    def test_no_rounding_to_three_significant_digits(self):
+        q=practice.build("2Al + 3CuCl2 -> 2AlCl3 + 3Cu","Al","Cu",432,"g","g")
+        d=dict(mode="practice",practiceId=q["id"],answer="1536",reason="432/27 /2 *3 *64")
+        with patch.object(coach,"ai",return_value={"valid":True,"feedback":"Correct."}):
+            self.assertEqual(coach.check(d)["answer"],"1536 g")
+            self.assertFalse(coach.check(dict(d,answer="1540"))["ok"])
+
+    def test_reject_invalid_or_stale_amounts(self):
+        for amount in (0,-1,16.8,84,169,True):
+            with self.assertRaises(ValueError):
+                practice.build(sample()["equation"],"NaHCO3","CO2",amount,"g","g")
+        self.assertEqual(practice.previous(['["2NaHCO3 -> Na2CO3 + CO2 + H2O","NaHCO3","CO2",16.8,"g","g"]']),[])
 
     def test_bad_candidates(self):
-        for bad in (sample(equation="NaHCO3 -> Na2CO3 + CO2 + H2O"),sample(given=4),
-                    sample(given=-3),sample(source="CO2"),sample(target="H2"),
+        for bad in (sample(equation="NaHCO3 -> Na2CO3 + CO2 + H2O"),
+                    sample(question="Use 0.5 of [given] to find [ask]."),sample(source="CO2"),sample(target="H2"),
                     sample(question="The answer is 5. Enter the answer."),
                     sample(equation="O2 + 2H2 -> 2H2O",source="H2",target="H2O"),
                     sample(equation="H2 + Qq -> H2Qq",source="H2",target="H2Qq")):
             with patch.object(coach,"ai",return_value={"candidates":[bad]}):
                 with self.assertRaises(coach.CoachError):
                     coach.new_practice(request())
-        with patch.object(coach,"ai",side_effect=coach.CoachError("TAMU error")):
-            with self.assertRaisesRegex(coach.CoachError,"TAMU error"):
+        with patch.object(coach,"ai",side_effect=coach.CoachError("Connection error")):
+            with self.assertRaisesRegex(coach.CoachError,"Connection error"):
                 coach.new_practice(request())
 
     def test_variety_and_units(self):
         with patch.object(coach,"ai",return_value={"candidates":[sample()]}) as model:
             q=coach.new_practice(request())
-            other=sample(equation="2Al + 3CuCl2 -> 2AlCl3 + 3Cu",source="Al",target="Cu",given=0.75,
+            other=sample(equation="2Al + 3CuCl2 -> 2AlCl3 + 3Cu",source="Al",target="Cu",
                          question="When [given] reacts with copper chloride, what [ask] is produced?")
-            model.return_value={"candidates":[sample(given=29.4),other]}
+            model.return_value={"candidates":[sample(),other]}
             x=coach.new_practice(request(recent=["obsolete",q["id"]],params=dict(coach.WATER,givenUnit="mol",targetUnit="mol")))
             self.assertEqual(model.call_args.args[1]["avoidReactions"],[q["balanced"]])
-            self.assertIn("0.750 mol of Al",x["question"])
+            amount=x["params"]["given"]
+            self.assertEqual(amount%2,0)
+            self.assertNotEqual(amount,4)
+            self.assertIn(f"{amount} mol of Al",x["question"])
             self.assertIn("number of moles of Cu",x["question"])
-            self.assertEqual(practice.compute(x["params"],0.75),1.125)
+            self.assertEqual(practice.compute(x["params"],amount),amount//2*3)
     def test_group(self):
-        x=practice.build("Ca(OH)₂ + 2HCl → CaCl₂ + 2H₂O","Ca(OH)₂","CaCl₂",25,"g","mol")
-        self.assertEqual(x["params"]["sourceMass"],74.10)
+        x=practice.build("Ca(OH)₂ + 2HCl → CaCl₂ + 2H₂O","Ca(OH)₂","CaCl₂",74,"g","mol")
+        self.assertEqual(x["params"]["sourceMass"],74)
         with self.assertRaises(ValueError):
             practice.exercise("old:example:g:4")
 if __name__=="__main__":unittest.main()

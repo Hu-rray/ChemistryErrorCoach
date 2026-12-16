@@ -1,9 +1,9 @@
-"""Chemistry Error Coach. Local, single-step stoichiometry plus TAMU feedback."""
+"""Chemistry Error Coach. Local, single-step stoichiometry with AI feedback."""
 import json
 import math
 import re
 import secrets
-from practice import compute, exercise, previous, validate, MASS
+from practice import compute, exercise, previous, validate, unit_batch, MASS
 from tamu_client import configuration, generate_reply
 
 class CoachError(Exception):
@@ -29,7 +29,7 @@ If illegible, ambiguous or out of scope return {"error":"a short, helpful clarif
         if not isinstance(obj,dict):
             raise ValueError()
     except ValueError:
-        raise CoachError("TAMU did not return a readable result. Check your submission and try again.")
+        raise CoachError("The coach did not return a readable result. Check your submission and try again.")
     if obj.get("error"):
         raise CoachError(str(obj["error"])[:320])
     return obj
@@ -156,7 +156,7 @@ def analyze(d):
     if local:
         p=water_case(work)
         if not p:
-            raise CoachError("Local mode covers the example reaction with a given mass of H₂ and excess oxygen. Check the equation and amounts or use TAMU.")
+            raise CoachError("Local mode covers the example reaction with a given mass of H₂ and excess oxygen. Check the equation and amounts or choose Analyze with AI.")
         # The explanatory sentence may repeat the starting quantity.
         candidates=[s for s in work["solution"].splitlines() if re.search(r"=|g\s*(?:H[₂2]O|water)|^\s*[\d.]+\s*(?:g)?\s*$",s,re.I)]
         line=candidates[-1] if candidates else work["solution"]
@@ -234,7 +234,6 @@ def new_practice(d):
         "lastFeedback":field(d,"feedback",1500,True),
         "previousPractice":field(d,"practiceFeedback",1500,True),
         "avoidReactions":[q["balanced"] for q in history[-10:]],
-        "avoidAmounts":[q["params"]["given"] for q in history[-3:]],
         "allowedElements":list(MASS),
         "variation":secrets.token_hex(4)
     }
@@ -245,8 +244,9 @@ This is a paper exercise only. Choose distinct, familiar, chemically plausible t
 Do not give lab instructions. No hints, answers, methods, or references to the student's private data.
 Each candidate must use the SAME givenUnit and targetUnit as the original and ONE known reactant
 to find ONE product. If original source and target coefficients differ, keep them unequal.
-Invent a new starting quantity (positive JSON number between 0.01 and 500 with at most three significant
-figures). Avoid the original amounts, equations and avoidReactions/avoidAmounts. Prefer simple arithmetic.
+Avoid the original reaction and avoidReactions. The app selects a whole number of reaction
+batches, calculates the starting quantity, and supplies whole-number classroom molar masses.
+Do not specify any quantity, fraction or decimal in the question or in a separate field.
 Supply a balanced equation using only common neutral formulas, integer coefficients, + and ->,
 no charges or states. Only allowedElements. The chosen source must be a reactant and target a product.
 Use bare formulas without coefficients for source and target. No limiting reagents, yield, purity or volume.
@@ -256,7 +256,7 @@ and [ask] ONCE for the whole phrase "mass of the product" or "number of moles of
 Do not repeat units or substance names adjacent to placeholders. No digits, chemical formulas,
 square brackets other than the two placeholders, extra quantities or the word excess in the question.
 The app adds the equation, excess condition and molar masses separately. Use different wording for each.
-Return only {"candidates":[{"equation":"...","source":"...","target":"...","given":0.0,"question":"..."}, ...]}.""",context)
+Return only {"candidates":[{"equation":"...","source":"...","target":"...","question":"..."}, ...]}.""",context)
     options=response.get("candidates")
     if isinstance(options,list):
         for candidate in options[:2]:
@@ -265,7 +265,7 @@ Return only {"candidates":[{"equation":"...","source":"...","target":"...","give
             except (ValueError,TypeError):
                 continue
             p=q["params"]
-            q["displayAmount"]=fmt(p["given"])
+            q["displayAmount"]=str(p["given"])
             given=f'{q["displayAmount"]} {p["givenUnit"]} of {p["source"]}'
             q["question"]=q["question"].replace("[given]",given)
             return q
@@ -289,9 +289,13 @@ def check(d):
     if mode=="practice" and "[?]" in reason:
         raise CoachError("Replace the [?] marks in your reasoning before submitting.")
     amount=p["given"]
-    expected=compute(p,amount)
     unit=p["targetUnit"]
-    answer=fmt(expected,p["digits"])+" "+unit
+    if mode=="practice":
+        step,output=unit_batch(p)
+        expected=amount//step*output
+        answer=f"{expected} {unit}"
+    else:
+        answer=fmt(compute(p,amount),p["digits"])+" "+unit
     correct=True
     if mode!="explain":
         raw=field(d,"answer",90)
@@ -300,7 +304,7 @@ def check(d):
         clean=raw.strip().lower()
         u="mol" if clean.endswith("mol") else ("g" if clean.endswith("g") else unit)
         v=float(clean.removesuffix("mol").removesuffix("g").strip())
-        correct=matches(v,u,p,amount)
+        correct=(u==unit and v==expected) if mode=="practice" else matches(v,u,p,amount)
     if d.get("local") is True and mode!="practice":
         t=reason.lower().replace("₂","2").replace("×","*").replace("÷","/").replace(" ","")
         mass=any(k in t for k in ("/2","/molar","divide","g/mol","molarmass","몰질량","/2.00","/2.0","나누","나눴","나눈","나눠"))
@@ -314,7 +318,7 @@ def check(d):
             "Why do H₂ and H₂O have the same number of moles? Use the coefficients in the balanced equation.")
     else:
         result=ai("""Assess the student's explanation for a beginner stoichiometry exercise. Use the provided
-verified target and actual amount. For practice, use only the supplied new reaction and its classroom molar masses.
+verified target and actual amount. For practice, use only the supplied new reaction and its whole-number classroom molar masses. Use whole numbers in practice feedback.
 If mode is explain, evaluate the student's response to the coach question, checking scientific reasoning
 even if the number is correct. In revise or practice, accept equivalent valid calculations with an implicit
 1:1 ratio, reject a guessed or contradictory answer. Give specific feedback on the first misconception

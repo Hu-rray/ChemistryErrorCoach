@@ -15,7 +15,7 @@ const actions=(content,cls="")=>`<div class="actions ${cls}">${content}</div>`;
 const question="Calculate the mass of water produced from 4.00 g of H₂ when oxygen is in excess.";
 const demo={equation:"2H₂ + O₂ → 2H₂O",problem:question,masses:"Molar masses: H₂ = 2.00 g/mol, H₂O = 18.0 g/mol",
  solution:"4.00 × (2/2) × 18.0 = 72.0 g H₂O\nI used 4.00 as the moles of hydrogen."};
-const blank=()=>({usage:{input:0,output:0,calls:0,missing:0},page:"home",tab:"photos",work:{equation:"",problem:"",solution:"",masses:""},photos:{},text:{problem:"",solution:""},local:false,examples:false,hints:0,tries:0,practiceTries:0,started:Date.now()});
+const blank=()=>({page:"home",tab:"photos",work:{equation:"",problem:"",solution:"",masses:""},photos:{},text:{problem:"",solution:""},local:false,examples:false,hints:0,tries:0,practiceTries:0,started:Date.now()});
 let s=blank(),busy=false,readCount=0;
 function go(page){
  s.page=page;render();root.focus({preventScroll:true});window.scrollTo(0,0);
@@ -50,7 +50,7 @@ function submit(){
  `<textarea class="tall" maxlength="3500" aria-label="${k}" data-field="text.${k}" placeholder="${i?"Show your calculation steps and final answer…":"Enter the equation and question…"}">${esc(s.text[k])}</textarea>`}</section>`).join("")}</div>
  ${note("Please include your own attempt. It is okay if your solution is incomplete or incorrect.")}
  ${actions(button("review","Review my work →","btn",!ready()))}
- <p class="small">${photos?"One photo with both parts is fine. Photos go to TAMU for reading when you click Review.":"Your text stays here until you confirm it for TAMU analysis."} Remove names before submitting.</p>`;
+ <p class="small">${photos?"One photo with both parts is fine. Select Review my work to send your photos for AI transcription.":"Your text stays here until you confirm it for AI analysis."} Remove names before submitting.</p>`;
 }
 function ready(){return !readCount && (s.tab==="photos"?!!(s.photos.problem||s.photos.solution):!!(s.text.problem.trim()&&s.text.solution.trim()))}
 function review(){
@@ -63,8 +63,8 @@ function review(){
  <section class="card"><div class="label-line"><label class="label" for="sol">Recognized solution</label>${s.photos.solution?button("see-solution","View photo","text-link"):""}</div>
  <textarea class="tall" id="sol" maxlength="3500" data-field="work.solution">${esc(w.solution)}</textarea></section></div>
  ${note(s.uncertain||"Check the numbers, chemical symbols and units before continuing.",s.uncertain?"warning":"notice")}
- ${actions((s.examples?button("use-ai","Analyze with TAMU","secondary"):"")+button("analyze","Confirm & analyze →"))}
- ${s.examples?'<p class="small">Guided example · Local checks use the molar masses shown. Choose TAMU to review other problems or free-form reasoning.</p>':""}`;
+ ${actions((s.examples?button("use-ai","Analyze with AI","secondary"):"")+button("analyze","Confirm & analyze →"))}
+ ${s.examples?'<p class="small">Guided example · Local checks use the molar masses shown. Choose Analyze with AI to review other problems or free-form reasoning.</p>':""}`;
 }
 function practicePhoto(){
  const photo=s.practicePhoto;
@@ -74,7 +74,7 @@ function practicePhoto(){
  ${photo?`<section class="photo-review">
   <button type="button" data-act="view-practice" aria-label="Enlarge practice photo"><img src="${photo}" alt="Your practice work"></button>
   <div class="photo-tools">
-   <p class="small">${s.transcript?"Check the transcription below before submitting.":"Read photo sends this image to TAMU for transcription only. Remove names first."}</p>
+   <p class="small">${s.transcript?"Check the transcription below before submitting.":"Read photo sends your image for transcription only. Remove names first."}</p>
    <div class="row">${s.transcript?button("apply-photo","View transcription","secondary"):button("read-practice","Read photo","secondary")}
    ${button("remove-practice","Remove photo","text-link")}</div>
   </div></section>`:""}
@@ -98,12 +98,12 @@ function form(mode){
  const p=practicing?s.exercise.params:s.a.params;
  const label=practicing?practicePhoto():`<label class="field" for="${mode}Steps">${mode==="explain"?"Explain your reasoning":"Revise your work"}</label>`;
  return `${label}
- <textarea id="${mode}Steps" maxlength="3200" data-field="${mode}Reason" placeholder="${mode==="explain"?"Explain why your steps work…":"Write your calculation steps here…"}">${esc(s[mode+"Reason"])}</textarea>${mode==="explain"?"":`<label class="field">Final answer<span class="pair"><input type="text" inputmode="decimal" maxlength="80" data-field="${mode}Answer" value="${esc(s[mode+"Answer"])}" placeholder="Enter your answer"><span>${esc(p.targetUnit)} ${esc(p.target)}</span></span></label>`}`;
+ <textarea id="${mode}Steps" maxlength="3200" data-field="${mode}Reason" placeholder="${mode==="explain"?"Explain why your steps work…":"Write your calculation steps here…"}">${esc(s[mode+"Reason"])}</textarea>${mode==="explain"?"":`<label class="field">Final answer<span class="pair"><input type="text" inputmode="${practicing?"numeric":"decimal"}" maxlength="80" data-field="${mode}Answer" value="${esc(s[mode+"Answer"])}" placeholder="Enter your answer"><span>${esc(p.targetUnit)} ${esc(p.target)}</span></span></label>`}`;
 }
 function learn(){
  const a=s.a, mode=a.correct?"explain":"revise";
  let coach="";
- if(s.learned)coach=note(s.learned.feedback,"okay")+`<p class="bubble">${a.correct?"Answer confirmed":"Revised answer"} · <strong>${esc(s.learned.answer)}</strong></p>`+actions(button("practice",s.exercise?"Resume practice →":"Practice on your own →"))+(s.exercise?"":'<p class="small">TAMU generates a new problem from your work and checks your practice submission. Both use tokens.</p>');
+ if(s.learned)coach=note(s.learned.feedback,"okay")+`<p class="bubble">${a.correct?"Answer confirmed":"Revised answer"} · <strong>${esc(s.learned.answer)}</strong></p>`+actions(button("practice",s.exercise?"Resume practice →":"Practice on your own →"))+(s.exercise?"":'<p class="small">Practice the same skill with a new reaction and whole numbers.</p>');
  else if(a.correct||s.revise){
   coach=(a.correct?note("Your final answer is correct. Let’s check your reasoning.","okay")+note(a.explain,"bubble"):note(a.why,"bubble"))+form(mode)+
    (s.feedback?note(s.feedback,"warning"):"")+actions(button("check-"+mode,a.correct?"Check my reasoning":"Check my revision"));
@@ -137,7 +137,7 @@ async function loadExercise(){
  const status=document.createElement("div");
  status.className="generating";
  status.setAttribute("role","status");
- status.textContent="TAMU is creating and checking a new practice problem…";
+ status.textContent="Creating and checking a new practice problem…";
  document.body.append(status);
  let exercise;
  try{exercise=await api("practice",payload)}
@@ -151,9 +151,9 @@ async function loadExercise(){
 function practice(){
  const a=s.exercise,p=a.params;
  return progress(3)+button("back-learn","← Back","back")+`<section class="practice card"><div class="label-line"><h1>Try it on your own</h1>${icon("paper")}</div>
- <p>Apply what you have learned to a new problem.</p><hr><div class="label-line"><div class="label">TAMU · New problem</div>${button("different","Different problem","secondary swap")}</div>
+ <p>Apply what you have learned to a new problem.</p><hr><div class="label-line"><div class="label">New problem</div>${button("different","Different problem","secondary swap")}</div>
  <div class="equation">${esc(a.balanced)}</div><p>${esc(a.question)}${a.excess?" Assume all other reactants are in excess.":""}</p>
- <p class="small">Molar masses: ${esc(p.source)} = ${esc(p.sourceMass)} g/mol, ${esc(p.target)} = ${esc(p.targetMass)} g/mol. Use 3 significant figures.</p>
+ <p class="small">Use these rounded molar masses: ${esc(p.source)} = ${esc(p.sourceMass)} g/mol, ${esc(p.target)} = ${esc(p.targetMass)} g/mol. Enter a whole number.</p>
  ${form("practice")}
  <div class="lock">${icon("lock")}You can type or upload your work. No hints are given during practice.</div>
  ${s.practiceFeedback?note(s.practiceFeedback,"warning"):""}
@@ -169,70 +169,11 @@ function summary(){
  <h2>Remember for next time</h2>${!a.local?`<p>${esc(a.concept)}</p>`:""}<div class="units">${units.map(u=>`<b>${esc(u)}</b>`).join(" → ")}</div>
  ${actions(button("home","Back to home","text-link")+button("new","Start another problem","secondary")+button("different","Practice again →"),"between")}</section>`;
 }
-function render(){showMeter();root.innerHTML=({home,how,submit,review,learn,practice,summary})[s.page]()}
-
-const numberFmt=new Intl.NumberFormat("en-US",{maximumFractionDigits:6});
-const num=n=>Number.isFinite(n)?numberFmt.format(n):"—";
-const sumTokens=u=>u&&Number.isFinite(u.input)&&Number.isFinite(u.output)?u.input+u.output:null;
-const showTotal=u=>num(sumTokens(u))+(u?.missing?"+":"");
-let appUsage=null, lastCall=null, usageVersion=0;
-function showMeter(){
- const count=document.querySelector("#tokenCount");
- count.textContent=showTotal(appUsage)+" tokens";
- const meter=document.querySelector("#problemTokens");
- meter.hidden=["home","how"].includes(s.page);
- meter.textContent="This problem · "+showTotal(s.usage)+" tokens";
-}
-function trackTokens(report,action){
- usageVersion++;
- appUsage=report.app;
- const row=report.request;
- lastCall={...row,label:({generate:"Problem generation",read:"Photo reading","read-practice":"Practice photo",analyze:"Analysis",explain:"Explanation",revise:"Revision",practice:"Practice"})[action]||"Coach"};
- for(const key of ["input","output","calls","missing"])s.usage[key]+=row[key];
- showMeter();
-}
-async function syncUsage(){
- const version=usageVersion;
- try{
-  const total=await api("usage",{});
-  if(version===usageVersion){appUsage=total;showMeter()}
- }catch{if(version===usageVersion){appUsage=null;showMeter()}}
-}
-function tokenRow(label,u){
- return `<tr><th scope="row">${esc(label)}</th><td>${num(u?.input)}</td><td>${num(u?.output)}</td><td>${showTotal(u)}</td></tr>`;
-}
-function tokenTable(rows){
- return `<table class="tokens"><thead><tr><th scope="col">Tokens</th><th>Input</th><th>Output</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`;
-}
-function localStats(){
- return tokenTable(tokenRow("This problem",s.usage)+(lastCall?tokenRow("Last · "+lastCall.label,lastCall):"")+tokenRow("This app",appUsage))+
- `<p class="small">${num(s.usage.calls)} TAMU responses for this problem. App totals start when tracking was installed on this PC. Example coaching is local. Generating and grading practice uses TAMU tokens.</p>`+
- (appUsage?.missing||s.usage.missing?note("+ marks an incomplete total. TAMU did not report all token counts.","warning"):"")+
- (!appUsage?note("The saved app total is unavailable.","warning"):"");
-}
-function openUsage(){
- popup("TAMU usage & billing",`<div class="usage-panel"><section id="localStats">${localStats()}</section><hr>
- <div class="label-line"><h3>Shared TAMU project</h3><button data-act="usage" class="text-link" id="refreshUsage" disabled>Refresh</button></div>
- <section id="sharedStats" role="status"><p class="small">Checking TAMU usage…</p></section></div>`);
- const local=modal.querySelector("#localStats"),shared=modal.querySelector("#sharedStats"),refresh=modal.querySelector("#refreshUsage");
- syncUsage().then(()=>{local.innerHTML=localStats()});
- api("billing",{}).then(({model,shared:d})=>{
-  const month={input:d.monthly_tokens_in,output:d.monthly_tokens_out};
-  const project={input:d.tokens_in,output:d.tokens_out};
-  shared.innerHTML=tokenTable(tokenRow("Monthly",month)+tokenRow("Project",project))+
-   `<div class="balances">${[["Budget",d.budget],["Used",d.usage],["Remaining",d.remaining]].map(([k,v])=>`<div>${k}<strong>${num(v)}</strong></div>`).join("")}</div>
-   <p class="small">Shared across project users and apps. Budget figures use TAMU billing units. Updates may be delayed.</p>
-   <p class="small">${esc(model)} · Checked ${esc(new Date().toLocaleTimeString())}</p>`;
- }).catch(e=>{
-  shared.innerHTML=note(e.gateway?e.message:"Could not load project usage. Refresh to retry.","warning")+
-   (e.login?'<a class="text-link" target="_blank" rel="noreferrer" href="https://tamucs.cloudflareaccess.com/cdn-cgi/access/refresh-identity">Sign in to TAMU ↗</a>':"");
- }).finally(()=>{refresh.disabled=false});
-}
+function render(){root.innerHTML=({home,how,submit,review,learn,practice,summary})[s.page]()}
 
 async function api(path,data){
  const r=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
  const v=await r.json();
- if(v.tokenUsage){trackTokens(v.tokenUsage,path==="practice"?"generate":data.mode||path);delete v.tokenUsage}
  if(!r.ok)throw Object.assign(new Error(v.error||"Check your work and try again."),v);
  return v;
 }
@@ -240,7 +181,7 @@ function logResult(){
  try{
   const key="chemistry-coach-history";
   const history=JSON.parse(localStorage.getItem(key)||"[]");
-  history.push({time:new Date().toISOString(),seconds:Math.round((Date.now()-s.started)/1000),correct:s.a.correct,hints:s.hints,tries:s.tries,practiceTries:s.practiceTries,local:s.a.local,usage:s.usage});
+  history.push({time:new Date().toISOString(),seconds:Math.round((Date.now()-s.started)/1000),correct:s.a.correct,hints:s.hints,tries:s.tries,practiceTries:s.practiceTries,local:s.a.local});
   localStorage.setItem(key,JSON.stringify(history.slice(-100)));
  }catch{}
 }
@@ -252,11 +193,10 @@ async function analyze(local){
 }
 async function run(act){
  if(act==="dismiss"){modal.close();return}
- if(act==="usage"){openUsage();return}
  if(act==="records"){
   let rows=[];
   try{rows=JSON.parse(localStorage.getItem("chemistry-coach-history")||"[]")}catch{}
-  const content=rows.slice(-10).reverse().map(r=>`<div class="step"><strong>${esc(new Date(r.time).toLocaleString())}</strong><br>${r.correct?"Initially correct":"Revised answer"} · ${esc(r.hints)} hints · ${esc(r.practiceTries)} practice submissions · ${esc(r.seconds)} s${r.usage?" · "+showTotal(r.usage)+" tokens":""}</div>`).join("");
+  const content=rows.slice(-10).reverse().map(r=>`<div class="step"><strong>${esc(new Date(r.time).toLocaleString())}</strong><br>${r.correct?"Initially correct":"Revised answer"} · ${esc(r.hints)} hints · ${esc(r.practiceTries)} practice submissions · ${esc(r.seconds)} s</div>`).join("");
   popup("Learning history",'<p>Recent completed problems on this browser.</p>'+(content||'<p>No completed problems yet.</p>'),rows.length?button("erase","Clear history","secondary"):"");return;
  }
  if(act==="erase"){popup("Clear saved history?","<p>This removes learning records on this browser.</p>",button("erase-yes","Clear history"));return}
@@ -289,11 +229,6 @@ async function run(act){
  if(act==="replace-practice"){modal.close();fillPractice(true);return}
  if(act.startsWith("remove-")){delete s.photos[act.slice(7)];render();return}
  if(act.startsWith("see-")){popup("Original photo",`<img src="${s.photos[act.slice(4)]}" alt="Original photo">`);return}
- if(act==="access"){
-  await api("access",{});
-  popup("TAMU is connected","<p>The configured model is available. You can submit a photo or enter text.</p>");
-  return;
- }
  if(act==="review"){
   if(!ready())return;
   s.uncertain="";
@@ -394,18 +329,17 @@ document.addEventListener("click",async e=>{
  busy=true;
  const block=[...document.querySelectorAll("button:not(:disabled),textarea,input")];
  block.forEach(node=>node.disabled=true);
- if(["analyze","use-ai","access","review","read-practice"].includes(act)||act.startsWith("check-")){
+ if(["analyze","use-ai","review","read-practice"].includes(act)||act.startsWith("check-")){
   b.classList.add("busy");b.textContent=act==="review"||act==="read-practice"?"Reading…":"Checking…";
  }
  try{await run(act)}
  catch(err){
   const message=err instanceof TypeError?"Check that the local server is running, then retry.":err.message;
-  const signIn=err.login?'<a class="link-btn" target="_blank" rel="noreferrer" href="https://tamucs.cloudflareaccess.com/cdn-cgi/access/refresh-identity">Sign in to TAMU ↗</a>':"";
+  const signIn=err.login?'<a class="link-btn" target="_blank" rel="noreferrer" href="/sign-in">Sign in ↗</a>':"";
   const fallback=err.gateway&&s.page==="review"&&/hydrogen|h[₂2]/i.test(s.work.problem)?button("local","Use local H₂ example","secondary"):"";
-  popup(err.gateway?"TAMU access":(["practice","different","confirm-different"].includes(act)?"Practice generation":"Check your submission"),`<p>${esc(message)}</p>`,signIn+fallback);
+  popup(err.gateway?"Connection issue":(["practice","different","confirm-different"].includes(act)?"Practice generation":"Check your submission"),`<p>${esc(message)}</p>`,signIn+fallback);
  }finally{
   block.forEach(node=>node.disabled=false);b.classList.remove("busy");b.innerHTML=old;busy=false;
  }
 });
 render();
-syncUsage();

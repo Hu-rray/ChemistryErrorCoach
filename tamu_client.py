@@ -6,7 +6,6 @@ from pathlib import Path
 import subprocess
 
 import tempfile
-import usage
 
 ROOT = Path(__file__).resolve().parent
 BASE_URL = "https://gateway.api.tamu.ai/v1"
@@ -31,9 +30,9 @@ def configuration():
     # Codex, and TAMU environment variables cannot change the billing connection.
     if config.get("TAMU_OPENAI_BASE_URL", BASE_URL).rstrip("/") != BASE_URL:
         raise GatewayError("This launcher sends requests only to the TAMU gateway.")
-    key = config.get("TAMU_OPENAI_API_KEY", "")
-    if not key or key == "your-tamu-billing-key" or any(c in key for c in "\r\n"):
-        raise GatewayError("Set TAMU_OPENAI_API_KEY in the .env file beside this launcher.")
+    key = config.get("API_KEY", config.get("TAMU_OPENAI_API_KEY", ""))
+    if not key or key in ("your-project-api-key", "your-tamu-billing-key") or any(c in key for c in "\r\n"):
+        raise GatewayError("Set API_KEY in the .env file beside this launcher.")
     model = config.get("TAMU_MODEL", "gpt-6-astra")
     if model != "gpt-6-astra":
         raise GatewayError("This student package is configured for gpt-6-astra. Check TAMU_MODEL in .env.")
@@ -113,7 +112,6 @@ def generate_reply(key, model, messages, max_tokens):
     if model == "gpt-6-astra":
         payload["reasoning"] = {"effort": "low"}
     response = request("/responses", key, payload)
-    usage.record(response.get("usage"))
     answers = []
     for output in response.get("output", []):
         if output.get("type") == "message":
