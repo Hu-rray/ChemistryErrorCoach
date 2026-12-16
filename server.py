@@ -65,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
             if login:
                 error="TAMU sign-in required. Connect Cloudflare WARP, sign in, then retry here."
             elif "TAMU_OPENAI_API_KEY" in detail:
-                error="TAMU key missing. Copy env.example to .env beside server.py if needed. Set TAMU_OPENAI_API_KEY in .env, save the file, and select TAMU access again."
+                error="TAMU key missing. If .env is missing, copy .env.example to .env beside server.py. Set TAMU_OPENAI_API_KEY in .env, save the file, and select TAMU access again."
             else:
                 error="TAMU could not complete this request. Check WARP and access, then retry or try the example."
             self.reply({"error":error,"login":login,"gateway":True},502)

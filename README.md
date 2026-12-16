@@ -2,43 +2,19 @@
 
 Practice introductory stoichiometry in your browser. Submit a photo of your handwritten work or type your solution. The coach asks you to explain a correct answer or helps you find and correct a mistake. You can then try a new problem on your own.
 
-The app runs on your own Windows computer. Each person can download a copy and run it independently.
+**A TAMU API key is required to submit your own problems, read handwriting, receive AI feedback, and generate or grade practice problems.** Each user runs the app on their own Windows computer and configures their own authorized key.
 
-| What you want to do | What you need |
-| --- | --- |
-| Try the built-in problem and check your correction | Python and a web browser |
-| Submit your own problem, read handwriting, get AI feedback, or generate and grade practice problems | Internet access, `curl.exe`, and an authorized Texas A&M University (TAMU) API key with access to `gpt-6-astra` |
+## Before you start
 
-You can [try the example](#try-the-example-without-an-api-key) before setting up TAMU access. Downloading this repository does not give you an API key or a token budget.
+- **TAMU access.** Ask your instructor or Texas A&M University (TAMU) project administrator for an API key authorized to use `gpt-6-astra` through the TAMU gateway. The repository includes a configuration template only. A personal OpenAI API key will not work.
+- **Python.** Run `python --version` in PowerShell. The app has been tested with Python 3.11 and 3.14. If needed, install [Python for Windows](https://www.python.org/downloads/windows/) and open a new PowerShell window.
+- **Internet access, a browser, and curl.** Run `curl.exe --version` in PowerShell to check that curl is available.
 
-## Download and start on Windows
+## Download and configure the app
 
-1. On this GitHub page, select **Code → Download ZIP**. In File Explorer, right-click the ZIP file and select **Extract All**. Open the extracted folder that contains `server.py` and `Start-ChemistryCoach.cmd`.
-2. Check that Python is installed. Open PowerShell and run `python --version`. If you need Python, download it from [Python for Windows](https://www.python.org/downloads/windows/) and make sure the `python` command works in a new PowerShell window. This app has been tested locally with Python 3.11 and 3.14.
-3. Double-click **Start-ChemistryCoach.cmd**. Keep the command window open. If the browser does not open automatically, visit [http://127.0.0.1:8017/](http://127.0.0.1:8017/) on the same computer.
-4. When you finish, double-click **Stop-ChemistryCoach.cmd**. Closing the browser tab leaves the server running.
-
-You can use the ZIP without installing Git. The Windows launchers use Python 3.11 if installed in its default per-user location. Otherwise, they use the `python` command. The app uses the Python standard library. There are no Python packages to install and no separate OCR software to set up.
-
-## Try the example without an API key
-
-1. Select **Try an example** and then **Confirm & analyze**. Leave the sample answer of **72.0 g** in place so you can see how the coach handles a mistake.
-2. Choose **Grams of hydrogen** and select **Check my reasoning**. The starting quantity is 4.00 g of H₂. The sample solution treated it as 4.00 mol.
-3. Enter the corrected reasoning below, type `36.0` in the answer field, and select **Check my revision**.
-
-> I divide 4.00 g by 2.00 g/mol to get 2.00 mol H₂. The 2:2 mole ratio gives 2.00 mol H₂O. Multiplying by 18.0 g/mol gives 36.0 g H₂O.
-
-The coach should confirm the revision. You can stop here without a key. To see the correct-answer path, start the example again and correct the solution in **Review** before you select **Confirm & analyze**.
-
-The example checks your explanation locally using keywords. **Analyze with TAMU** and **Practice on your own** use TAMU even when you start from the example.
-
-## Set up TAMU access
-
-If you do not have a key, ask your instructor or TAMU project administrator whether you have access to the TAMU gateway and the required model. A personal OpenAI API key will not work with this app.
-
-1. In PowerShell, run `curl.exe --version` to check that Windows can find curl.
-2. In the folder containing `server.py`, make a copy of [env.example](env.example). Rename **the copy** to `.env`. Keep the original template unchanged. If you already have a `.env` file here, edit it instead of replacing it.
-3. Open `.env` in a text editor such as Notepad. Replace only `your-tamu-billing-key` with the key authorized for your project. Keep the gateway and model as shown below. Save the file as plain text.
+1. On GitHub, select **Code → Download ZIP**. In File Explorer, right-click the ZIP file and select **Extract All**. Open the folder containing `server.py` and `Start-ChemistryCoach.cmd`.
+2. Copy [`.env.example`](.env.example) in that folder and rename the copy to `.env`. If you already have a `.env` file, edit it instead. Enable **File name extensions** in File Explorer to make sure the file is named `.env`, not `.env.txt`.
+3. Open `.env` in Notepad. Replace `your-tamu-billing-key` with your authorized TAMU key. Leave the gateway and model unchanged, then save the file.
 
    ```dotenv
    TAMU_OPENAI_API_KEY=your-tamu-billing-key
@@ -46,10 +22,15 @@ If you do not have a key, ask your instructor or TAMU project administrator whet
    TAMU_MODEL=gpt-6-astra
    ```
 
-4. Check that the filename is exactly `.env`. In File Explorer, enable **File name extensions** to check for an extra `.txt` or `.example` extension.
-5. In the app, select **TAMU access** at the bottom of the page. Look for **TAMU is connected** before submitting your own work.
+**Keep your key private.** Git ignores `.env`. The template `.env.example` is shared through GitHub, so never put a real key in it.
 
-**Keep your key private.** Git ignores `.env`. Never put your key in `env.example`, a screenshot, or a GitHub issue. If you share the app with someone else, send them the repository link so they can configure their own copy.
+## Start the app and verify access
+
+1. Double-click **Start-ChemistryCoach.cmd** and keep the command window open. If your browser does not open automatically, visit [http://127.0.0.1:8017/](http://127.0.0.1:8017/) on the same computer.
+2. Select **TAMU access** at the bottom of the page. Wait for **TAMU is connected**. If the check fails, see [Troubleshooting](#troubleshooting).
+3. Select **Start a new problem** to begin. When you finish, double-click **Stop-ChemistryCoach.cmd**. Closing the browser tab leaves the server running.
+
+The Windows launchers use Python 3.11 if installed in its default per-user location. Otherwise, they use the `python` command. The app uses the Python standard library. No additional Python packages or OCR software are required.
 
 ## Work through a problem
 
@@ -104,11 +85,11 @@ For your own problem, Python calculates the answer using the values extracted by
 | The launcher cannot find Python | Run `python --version` in a new PowerShell window. If the launcher still fails, open PowerShell in the extracted folder and run `python -B -X utf8 server.py` to see the error. |
 | The app reports a missing TAMU key | Check that `.env` is beside `server.py` and that you replaced the placeholder in that file. Save it and select **TAMU access** again. |
 | TAMU requests sign-in or denies access | Check your Cloudflare WARP connection and use **Sign in to TAMU** when prompted. If access still fails, ask your project administrator to verify gateway and model access. |
-| The example works but practice fails | Practice requires TAMU access. Check the connection first. If the generated problem fails validation, retry to request a new one. |
+| Practice generation fails | Select **TAMU access** to check the connection. If the generated problem fails validation, retry to request a new one. |
 
 ## Run the local tests
 
-From the extracted project folder, run the following command in PowerShell. The tests do not require a live TAMU key.
+From the extracted project folder, run the following command in PowerShell.
 
 ```powershell
 python -B -m unittest test_coach test_practice test_usage
