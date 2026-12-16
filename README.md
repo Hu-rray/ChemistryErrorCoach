@@ -1,105 +1,115 @@
 # Chemistry Error Coach
 
-Chemistry Error Coach helps students work through introductory stoichiometry problems. Upload a photo of your handwritten work or type your solution, check what the coach understood, and explain or correct your reasoning. Then solve a new problem independently.
+Practice introductory stoichiometry in your browser. Submit a photo of your handwritten work or type your solution. The coach asks you to explain a correct answer or helps you find and correct a mistake. You can then try a new problem on your own.
 
-## Quick start on Windows
+The app runs on your own Windows computer. Each person can download a copy and run it independently.
 
-1. Download and extract the repository, or clone it with Git.
-2. Make sure Python and `curl.exe` are available. The app uses the Python standard library, so there are no packages to install with `pip`.
-3. Double-click [Start-ChemistryCoach.cmd](Start-ChemistryCoach.cmd). If your browser does not open automatically, visit [http://127.0.0.1:8017/](http://127.0.0.1:8017/).
-4. Select **Try an example** to explore the review and coaching steps without an API key. For your own problems, photo transcription, or **Practice**, [set up TAMU access](#set-up-tamu-access).
-5. When you finish, double-click [Stop-ChemistryCoach.cmd](Stop-ChemistryCoach.cmd). Closing the browser tab leaves the server running.
+| What you want to do | What you need |
+| --- | --- |
+| Try the built-in problem and check your correction | Python and a web browser |
+| Submit your own problem, read handwriting, get AI feedback, or generate and grade practice problems | Internet access, `curl.exe`, and an authorized Texas A&M University (TAMU) API key with access to `gpt-6-astra` |
 
-**Can several people use the app?** Yes. Each person can download and run a separate copy on their own computer. The address `127.0.0.1` always refers to the device opening the page. Sharing that link with a classmate or opening it on your phone will not connect to the server on your PC. This version does not provide a shared website.
+You can [try the example](#try-the-example-without-an-api-key) before setting up TAMU access. Downloading this repository does not give you an API key or a token budget.
 
-**Do I need Python 3.11?** Python 3.11 and 3.14 both passed the local tests. The launchers first look for `%LOCALAPPDATA%\Programs\Python\Python311\python.exe`. If that file is absent, they use the `python` command on your PATH. If you already have Python 3.14 on your PATH, you do not need to install 3.11.
+## Download and start on Windows
+
+1. On this GitHub page, select **Code → Download ZIP**. In File Explorer, right-click the ZIP file and select **Extract All**. Open the extracted folder that contains `server.py` and `Start-ChemistryCoach.cmd`.
+2. Check that Python is installed. Open PowerShell and run `python --version`. If you need Python, download it from [Python for Windows](https://www.python.org/downloads/windows/) and make sure the `python` command works in a new PowerShell window. This app has been tested locally with Python 3.11 and 3.14.
+3. Double-click **Start-ChemistryCoach.cmd**. Keep the command window open. If the browser does not open automatically, visit [http://127.0.0.1:8017/](http://127.0.0.1:8017/) on the same computer.
+4. When you finish, double-click **Stop-ChemistryCoach.cmd**. Closing the browser tab leaves the server running.
+
+You can use the ZIP without installing Git. The Windows launchers use Python 3.11 if installed in its default per-user location. Otherwise, they use the `python` command. The app uses the Python standard library. There are no Python packages to install and no separate OCR software to set up.
+
+## Try the example without an API key
+
+1. Select **Try an example** and then **Confirm & analyze**. Leave the sample answer of **72.0 g** in place so you can see how the coach handles a mistake.
+2. Choose **Grams of hydrogen** and select **Check my reasoning**. The starting quantity is 4.00 g of H₂. The sample solution treated it as 4.00 mol.
+3. Enter the corrected reasoning below, type `36.0` in the answer field, and select **Check my revision**.
+
+> I divide 4.00 g by 2.00 g/mol to get 2.00 mol H₂. The 2:2 mole ratio gives 2.00 mol H₂O. Multiplying by 18.0 g/mol gives 36.0 g H₂O.
+
+The coach should confirm the revision. You can stop here without a key. To see the correct-answer path, start the example again and correct the solution in **Review** before you select **Confirm & analyze**.
+
+The example checks your explanation locally using keywords. **Analyze with TAMU** and **Practice on your own** use TAMU even when you start from the example.
 
 ## Set up TAMU access
 
-Create a plain text file named `.env` next to `server.py`. Replace the placeholder with your authorized TAMU project key.
+If you do not have a key, ask your instructor or TAMU project administrator whether you have access to the TAMU gateway and the required model. A personal OpenAI API key will not work with this app.
 
-```dotenv
-TAMU_OPENAI_API_KEY=your-tamu-billing-key
-TAMU_OPENAI_BASE_URL=https://gateway.api.tamu.ai/v1
-TAMU_MODEL=gpt-6-astra
-```
+1. In PowerShell, run `curl.exe --version` to check that Windows can find curl.
+2. In the folder containing `server.py`, make a copy of [env.example](env.example). Rename **the copy** to `.env`. Keep the original template unchanged. If you already have a `.env` file here, edit it instead of replacing it.
+3. Open `.env` in a text editor such as Notepad. Replace only `your-tamu-billing-key` with the key authorized for your project. Keep the gateway and model as shown below. Save the file as plain text.
 
-- If the app has no local `.env`, it looks for `../TAMU-GPT-Student-Package/.env`. It reads one file and does not merge settings from both.
-- Keep your key private. Git ignores `.env`. The Python server uses the key to contact the TAMU gateway and does not send it to the browser. The client only supports the gateway and model shown above.
-- Select **TAMU access** in the footer to check model availability. If access is blocked, check your Cloudflare WARP connection and sign in to TAMU again.
+   ```dotenv
+   TAMU_OPENAI_API_KEY=your-tamu-billing-key
+   TAMU_OPENAI_BASE_URL=https://gateway.api.tamu.ai/v1
+   TAMU_MODEL=gpt-6-astra
+   ```
 
-## Try the built-in example
+4. Check that the filename is exactly `.env`. In File Explorer, enable **File name extensions** to check for an extra `.txt` or `.example` extension.
+5. In the app, select **TAMU access** at the bottom of the page. Look for **TAMU is connected** before submitting your own work.
 
-Select **Try an example** and then **Confirm & analyze**. The example asks how much water forms when 4.00 g of hydrogen reacts with excess oxygen.
+**Keep your key private.** Git ignores `.env`. Never put your key in `env.example`, a screenshot, or a GitHub issue. If you share the app with someone else, send them the repository link so they can configure their own copy.
 
-**2H₂ + O₂ → 2H₂O**
+## Work through a problem
 
-Use 2.00 g/mol for H₂ and 18.0 g/mol for H₂O. The sample solution gives 72.0 g. Select **Grams of hydrogen** to identify what the starting quantity represents, then correct the calculation.
-
-1. Convert hydrogen to moles. 4.00 g ÷ 2.00 g/mol = 2.00 mol H₂.
-2. Apply the 2:2 mole ratio. 2.00 mol H₂ produces 2.00 mol H₂O.
-3. Convert water to grams. 2.00 mol × 18.0 g/mol = 36.0 g H₂O.
-
-Enter `36.0` as the final answer. To see the correct-answer path, restart the example and enter the corrected solution in **Review** before selecting **Confirm & analyze**.
-
-The local example checks explanations with simple keyword rules. Select **Analyze with TAMU** for a more flexible review. Generating and grading a practice problem always uses TAMU, even after the built-in example.
-
-## Work through your own problem
-
-1. **Submit.** Select **Start a new problem**, then **Upload photos** or **Enter text**. You can use one photo for both the problem and your solution, or upload them separately. Use clear JPEG or PNG images and cover names and student IDs before uploading.
-2. **Review.** Select **Review my work**. For photo submissions, this sends the images to TAMU for transcription. No separate OCR software is required. Check the equation, numbers, units, molar masses, and solution. Correct any uncertain text marked `[?]`, then select **Confirm & analyze**.
-3. **Learn.** If your answer is correct, explain why your method works. Otherwise, answer the coach's question and revise your calculation. Use **Hint** or **Explain this step** when available.
-4. **Practice.** Solve a new problem without hints. Type your reasoning or [upload your handwritten work](#submit-handwritten-practice-work). Enter the numerical answer in the unit shown beside the field.
-5. **Summary.** Review your initial answer, corrections, and practice result. Select **Practice again** for another problem of the same type.
+| Step | What to do |
+| --- | --- |
+| **Submit** | Choose **Start a new problem**. Use **Upload photos** or **Enter text**. A single photo can include both the question and your work. You can also upload separate photos. Cover names and student IDs first. |
+| **Review** | Select **Review my work**. Check the equation, coefficients, units, molar masses, and calculation steps. Correct any uncertain text marked `[?]` before choosing **Confirm & analyze**. |
+| **Learn** | Explain why your solution works if you answered correctly. Otherwise, answer the coach's question and revise your work. **Hint** and **Explain this step** are available when you need help. |
+| **Practice** | Solve a new problem without hints. Type your reasoning or upload a photo. Enter the final number in the unit shown beside the field. |
+| **Summary** | Compare your first answer, revision, and practice result. Select **Practice again** to try another problem of the same type. |
 
 Going **Home** or refreshing the page clears work in progress.
 
 ### Submit handwritten practice work
 
-1. On **Try it on your own**, select **Upload handwritten work** and choose one photo. Select the preview to enlarge it, or use **Replace photo** or **Remove photo**.
-2. Select **Read photo** to send the image to TAMU. This step transcribes the work without giving hints or grading it.
-3. If you already typed a solution, choose **Use transcription** to replace it or **Close** to keep your text. Check **Show your reasoning** and **Final answer**. Correct any `[?]` markers and enter the final number yourself if it is missing or uses a different unit.
-4. Select **Submit my work** to grade the contents of the two fields. You can also type directly into both fields and skip the photo.
+1. Under **Try it on your own**, choose **Upload handwritten work** and select one clear photo. You can enlarge, replace, or remove the preview.
+2. Select **Read photo**. TAMU transcribes the handwriting without grading it or offering hints.
+3. If you already typed an answer, choose **Use transcription** to replace it or **Close** to keep it. Review **Show your reasoning** and **Final answer**. Correct any `[?]` marks and check that the number matches the displayed unit.
+4. Select **Submit my work** to grade the contents of the fields. You can skip the photo and type directly into both fields.
 
-### How practice problems are generated
+### Choose another practice problem
 
-The app asks TAMU to generate two candidates for each new exercise. The request includes the original problem, your written solution and explanation, the concept being practiced, feedback, and recent exercise details. It excludes the original photos.
+The coach generates new problems with TAMU. It keeps the same type of unit conversion and avoids the original equation and the ten most recent equations. Use the reaction and molar masses displayed for each new problem.
 
-Python checks the atom balance, coefficients, and units, then calculates molar masses from a built-in table of classroom atomic weights. The app shows the first candidate that passes validation. It preserves the original unit conversion and avoids the original equation and the ten most recent equations. Use the equation and molar masses displayed for each new problem.
+Select **Different problem** to request another exercise. The app asks before replacing work you entered. An incorrect attempt or a trip back to the previous step keeps the current exercise. If generation fails, your existing work stays in place so you can retry.
 
-- **Different problem** requests a new exercise. The app asks before replacing work you have typed or uploaded.
-- An incorrect answer or a trip back to the previous step keeps the current exercise.
-- If TAMU is unavailable or neither candidate passes validation, the app shows an error and keeps your work so you can retry.
-- Grading uses the displayed exercise and sends your reasoning and final answer to TAMU. If you still have a fixed exercise open from an older release, start a new session to generate a compatible exercise.
+## What the coach can check
 
-## Supported chemistry
+Use a balanced reaction with a known amount of one reactant and all other reactants in excess. Ask for the mass or number of moles of one product. Include any molar masses supplied with the problem. Limiting-reactant and percent-yield problems are outside the current scope.
 
-The coach handles single-step problems that ask for the mass or amount in moles of a product, given the amount of one reactant. All other reactants must be in excess. Include the molar masses given in the problem. For student-submitted problems, Python uses the coefficients and molar masses extracted by TAMU.
+For your own problem, Python calculates the answer using the values extracted by TAMU. For practice, the app requests two candidates and shows the first that passes checks for atom balance, coefficients, and units. It uses a built-in table of atomic weights. These checks cannot guarantee chemical feasibility or perfect wording. Significant-figure formatting alone does not count as an error.
 
-Limiting-reactant and percent-yield problems are outside the current scope. Validation cannot guarantee that every generated reaction is chemically feasible or that every question is worded correctly. Significant-figure formatting alone does not count as an error.
+## Privacy, usage, and history
 
-## Token usage and learning history
+**What leaves your computer?** Selecting **Review my work** for photos or **Read photo** in practice sends images to TAMU. AI feedback and grading send the relevant problem and your work. Practice generation sends the problem text, solution, explanation, feedback, concept, and recent exercise details. It excludes the original photos. The app does not keep a photo archive. TAMU's data handling policies apply to submitted content.
 
-Select **TAMU** in the header to see input, output, and total tokens.
+**Where can I see token usage?** Select **TAMU** in the header. Reading handwriting, analyzing work, checking explanations, generating exercises, grading, and retries can consume tokens.
 
-| View | What it measures |
+| View | What it shows |
 | --- | --- |
-| **This problem** | Usage for the current session, also shown in the footer. Starting a new problem, going home, or refreshing resets the counter. |
-| **This app** | Usage recorded by this installation since tracking began. The local `coach-usage.sqlite3` file stores aggregate call counts, token totals, and the number of responses missing usage data. |
-| **Shared TAMU project** | Project data reported by TAMU, which may include other apps and users. **Monthly** shows monthly tokens. **Project** shows project totals. **Budget**, **Used**, and **Remaining** use TAMU's budget units, not token counts. |
+| **This problem** | Tokens for the current problem. Starting another problem, going home, or refreshing resets this counter. |
+| **This app** | Aggregate usage recorded by this installation in `coach-usage.sqlite3`. A `+` indicates missing usage data. Calls that receive no response may be absent. |
+| **Shared TAMU project** | Monthly and project totals reported by TAMU, which can include other users and apps. Budget figures use TAMU's budget units. They do not indicate how many tokens remain. |
 
-Photo transcription, AI analysis, explanation checks, practice generation, grading, and retries can consume tokens. A `+` indicates an incomplete total. Requests that receive no response may be missing from the count. Opening the usage panel or selecting **Refresh** retrieves project data without calling the model.
+**How do I clear my history?** Open **How it works → Learning history** and select **Clear history**. The browser stores up to 100 completed session summaries and displays the latest ten. Clearing history also removes up to 64 recent exercise identifiers used to avoid repeats. It leaves app-wide token totals intact.
 
-Open **How it works → Learning history** to view the ten most recent completed sessions or clear the history. The browser retains up to 100 session summaries, including completion time, duration, initial correctness, hints, attempts, practice submissions, mode, and token usage. It also keeps up to 64 recent exercise identifiers to help avoid repeats. Clearing history removes those identifiers and session summaries but leaves the app-wide usage totals intact.
+## Troubleshooting
 
-The app has no photo archive. The TAMU client deletes temporary JSON request files after each request. TAMU's own data handling policies apply to content sent to its service.
+| Symptom | What to check |
+| --- | --- |
+| The browser cannot open the app | Extract the ZIP first. Start the app and keep its command window open. Use the address shown there on the same computer. The local address will not connect a second device. |
+| The launcher cannot find Python | Run `python --version` in a new PowerShell window. If the launcher still fails, open PowerShell in the extracted folder and run `python -B -X utf8 server.py` to see the error. |
+| The app reports a missing TAMU key | Check that `.env` is beside `server.py` and that you replaced the placeholder in that file. Save it and select **TAMU access** again. |
+| TAMU requests sign-in or denies access | Check your Cloudflare WARP connection and use **Sign in to TAMU** when prompted. If access still fails, ask your project administrator to verify gateway and model access. |
+| The example works but practice fails | Practice requires TAMU access. Check the connection first. If the generated problem fails validation, retry to request a new one. |
 
 ## Run the local tests
 
-From the project folder, run the following command.
+From the extracted project folder, run the following command in PowerShell. The tests do not require a live TAMU key.
 
 ```powershell
 python -B -m unittest test_coach test_practice test_usage
 ```
-
-All 14 tests passed on Python 3.11.9, 3.14.6 (Anaconda), and 3.14.7. The home page, health endpoint, and local example analysis also worked on all three versions. These checks did not call the live TAMU model.
