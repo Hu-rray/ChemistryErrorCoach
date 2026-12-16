@@ -120,6 +120,15 @@ function learn(){
 }
 const recentKey="chemistry-practice-recent";
 let recentFallback=[];
+function checkPracticeNumbers(exercise){
+ const p=exercise.params;
+ const values=[p.sourceMass,p.targetMass,p.sourceCoef,p.targetCoef,p.given];
+ const step=p.sourceCoef*(p.givenUnit==="g"?p.sourceMass:1);
+ if(!values.every(n=>Number.isSafeInteger(n)&&n>0)||p.given%step!==0||
+    exercise.displayAmount!==String(p.given)||/\d\.\d/.test(exercise.question)){
+  throw Error("This problem uses outdated values. Run Start-ChemistryCoach.cmd again, then retry.");
+ }
+}
 async function loadExercise(){
  const a=s.a;
  let recent=recentFallback;
@@ -142,6 +151,7 @@ async function loadExercise(){
  let exercise;
  try{exercise=await api("practice",payload)}
  finally{status.remove()}
+ checkPracticeNumbers(exercise);
  recentFallback=[...recent,exercise.id].slice(-64);
  try{localStorage.setItem(recentKey,JSON.stringify(recentFallback))}catch{}
  Object.assign(s,{exercise,practicePhoto:null,transcript:null,practiceReason:"",practiceAnswer:"",

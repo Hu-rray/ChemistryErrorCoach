@@ -1,5 +1,8 @@
 """Loopback server. Only the public assets and specific coaching actions are served."""
 from pathlib import Path
+import errno
+import hashlib
+import time
 import json, webbrowser, threading, http.client, sys
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from tamu_client import SIGN_IN, GatewayError
@@ -10,6 +13,12 @@ PORT=8017
 HOST=f"127.0.0.1:{PORT}"
 URL="http://"+HOST
 ASSETS={"/":"index.html","/app.js":"app.js","/style.css":"style.css","/flask.svg":"flask.svg"}
+
+# An already running Python process retains its imports even when the browser
+# sees newly updated files. Compare the loaded build when the launcher runs.
+APP="ChemistryErrorCoach"
+SOURCES=("server.py","practice.py","coach.py","tamu_client.py",*ASSETS.values())
+BUILD=hashlib.sha256(b"\0".join((ROOT/name).read_bytes() for name in SOURCES)).hexdigest()[:16]
 
 ROUTES={
     "/api/practice":new_practice, "/api/read":read_photos,
@@ -38,7 +47,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Referrer-Policy","no-referrer")
             self.end_headers()
             return
-        if self.path=="/healthz":return self.reply({"app":"ChemistryErrorCoach"})
+        if self.path=="/healthz":return self.reply({"app":APP,"build":BUILD})
         if self.path not in ASSETS:return self.reply({},404)
         file=ROOT/ASSETS[self.path]
         self.reply(file.read_bytes(),kind={".html":"text/html",".css":"text/css",".js":"text/javascript",".svg":"image/svg+xml"}[file.suffix])
@@ -73,27 +82,48 @@ class Handler(BaseHTTPRequestHandler):
             print("Request failed:",type(exc).__name__)
             self.reply({"error":"Could not process this submission. Check your input and try again."},400)
 
-if __name__=="__main__":
-    if "--stop" in sys.argv:
-        conn=http.client.HTTPConnection("127.0.0.1",PORT,timeout=3)
+def running_server(stop=False):
+    """Reuse a matching build or retire an older coach on the same port."""
+    conn=http.client.HTTPConnection("127.0.0.1",PORT,timeout=3)
+    try:
         try:
             conn.request("GET","/healthz")
-            if json.load(conn.getresponse()).get("app")=="ChemistryErrorCoach":
-                conn.request("POST","/api/stop","{}",{"Origin":URL,"Content-Type":"application/json"})
-                print(conn.getresponse().read().decode())
         except ConnectionRefusedError:
-            print("Already stopped.")
+            return False
+        response=conn.getresponse()
+        info=json.load(response)
+        if response.status!=200 or not isinstance(info,dict) or info.get("app")!=APP:
+            raise RuntimeError(f"Another application is using port {PORT}.")
+        if not stop and info.get("build")==BUILD:
+            return True
+        conn.request("POST","/api/stop","{}",{"Origin":URL,"Content-Type":"application/json"})
+        response=conn.getresponse()
+        if response.status!=200 or not json.load(response).get("stopped"):
+            raise RuntimeError("Close the previous coach window and start the app again.")
+        return False
+    finally:
+        conn.close()
+
+def start_server():
+    # Shutdown completes just after the old server acknowledges the stop request.
+    deadline=time.monotonic()+5
+    while True:
+        try:
+            return ThreadingHTTPServer(("127.0.0.1",PORT),Handler)
+        except OSError as exc:
+            if exc.errno not in (errno.EADDRINUSE,10048) or time.monotonic()>=deadline:
+                raise
+            time.sleep(0.1)
+
+if __name__=="__main__":
+    if "--stop" in sys.argv:
+        running_server(stop=True)
         sys.exit(0)
     launch="--no-browser" not in sys.argv
-    try:
-        server=ThreadingHTTPServer(("127.0.0.1",PORT),Handler)
-    except OSError:
-        conn=http.client.HTTPConnection("127.0.0.1",PORT,timeout=2)
-        conn.request("GET","/healthz")
-        if json.load(conn.getresponse()).get("app")=="ChemistryErrorCoach" and launch:
-            webbrowser.open(URL)
-            sys.exit(0)
-        raise
+    if running_server():
+        if launch: webbrowser.open(URL)
+        sys.exit(0)
+    server=start_server()
     print("Chemistry Error Coach  |  "+URL+"\nKeep this window open. Press Ctrl+C to stop.")
     if launch: threading.Timer(.4,webbrowser.open,args=(URL,)).start()
     try: server.serve_forever()

@@ -14,6 +14,22 @@ def request(**change):
                      reflection="I should divide by molar mass.",recent=[]),**change)
 
 class GenerationTests(unittest.TestCase):
+    def test_methane_is_whole_from_question_to_grading(self):
+        methane=sample(equation="CH4 + 2O2 -> CO2 + 2H2O",source="CH4",target="H2O",given=8.00,
+                       question="In a textbook model, [given] burns in oxygen. What [ask] is produced?")
+        with (patch.object(coach,"ai",return_value={"candidates":[methane]}),
+             patch.object(practice.secrets,"choice",side_effect=min)):
+            q=coach.new_practice(request())
+        p=q["params"]
+        self.assertEqual((p["sourceMass"],p["targetMass"]),(16,18))
+        self.assertEqual(q["displayAmount"],"16")
+        self.assertIn("16 g of CH₄",q["question"])
+        self.assertEqual(practice.compute(p,p["given"]),36)
+        with patch.object(coach,"ai",return_value={"valid":True,"feedback":"Correct."}):
+            result=coach.check(dict(mode="practice",practiceId=q["id"],answer="36",
+                                    reason="16/16 = 1 mol CH4, 2 mol H2O, 2 x 18 = 36 g"))
+        self.assertEqual(result["answer"],"36 g")
+
     def test_problem_context_and_answer(self):
         with patch.object(coach,"ai",return_value={"candidates":[sample()]}) as model:
             q=coach.new_practice(request())
