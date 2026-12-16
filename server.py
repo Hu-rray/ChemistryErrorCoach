@@ -12,7 +12,8 @@ ROOT=Path(__file__).resolve().parent
 PORT=8017
 HOST=f"127.0.0.1:{PORT}"
 URL="http://"+HOST
-ASSETS={"/":"index.html","/app.js":"app.js","/style.css":"style.css","/flask.svg":"flask.svg"}
+ASSETS={"/":"index.html","/app.js":"app.js","/style.css":"style.css","/flask.svg":"flask.svg",
+        "/coach-tiger.png":"coach-tiger.png"}
 
 # An already running Python process retains its imports even when the browser
 # sees newly updated files. Compare the loaded build when the launcher runs.
@@ -30,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self,data,code=200,kind="application/json"):
         if not isinstance(data,bytes): data=json.dumps(data,ensure_ascii=False,allow_nan=False).encode()
         self.send_response(code)
-        self.send_header("Content-Type",kind+"; charset=utf-8")
+        self.send_header("Content-Type",kind if kind=="image/png" else kind+"; charset=utf-8")
         self.send_header("Content-Length",str(len(data)))
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
@@ -50,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=="/healthz":return self.reply({"app":APP,"build":BUILD})
         if self.path not in ASSETS:return self.reply({},404)
         file=ROOT/ASSETS[self.path]
-        self.reply(file.read_bytes(),kind={".html":"text/html",".css":"text/css",".js":"text/javascript",".svg":"image/svg+xml"}[file.suffix])
+        self.reply(file.read_bytes(),kind={".html":"text/html",".css":"text/css",".js":"text/javascript",".svg":"image/svg+xml",".png":"image/png"}[file.suffix])
     def do_POST(self):
         if self.headers.get("Host")!=HOST or self.headers.get("Origin")!=URL or self.headers.get_content_type()!="application/json":
             return self.reply({},403)
