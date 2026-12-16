@@ -146,3 +146,14 @@ label.field + textarea{margin-top:7px;font-size:.94rem}
 .next-try{margin-top:12px}
 .explain-actions{margin-top:15px;justify-content:space-between}
 @media(max-width:450px){.explain-actions button{width:100%}}
+
+.worked h1{margin-top:5px}
+.worked details{margin-top:14px;color:var(--muted);overflow-wrap:anywhere}
+.worked summary{cursor:pointer;color:var(--blue);font-weight:600}
+.worked details p{margin-block:8px}
+.worked h2{margin-top:22px}
+.worked ol{padding-left:1.6rem;margin:12px 0}
+.worked li{padding-left:5px;margin-top:16px}
+.worked li::marker{font-weight:700;color:var(--blue)}
+.worked h3{font-size:1.02rem;margin-bottom:4px}
+.worked .math-line{margin-top:7px;background:#f4f7fd;color:#173e89;padding:10px 14px;border-radius:8px;font-weight:600;overflow-wrap:anywhere}

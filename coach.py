@@ -367,6 +367,75 @@ give a more specific cue about how to use it. Do not repeat a shown hint or give
     return dict(ok=False,feedback=message.strip(),answer="",nextHint=hint.strip())
 
 
+def practice_steps(p):
+    """Use the same exact batches as the grader for every displayed quantity."""
+    source,target=p["source"],p["target"]
+    left,right=p["sourceCoef"],p["targetCoef"]
+    start,output=unit_batch(p)
+    batches=p["given"]//start
+    reactant,product=left*batches,right*batches
+    steps=[]
+    if p["givenUnit"]=="g":
+        steps.append(dict(title=f"Convert {source} to moles",
+            calculation=f"{p['given']} g ÷ {p['sourceMass']} g/mol = {reactant} mol {source}",
+            why="Divide the given mass by the molar mass. The coefficients compare amounts in moles."))
+    steps.append(dict(title="Apply the mole ratio",
+        calculation=f"{reactant} mol {source} × ({right} mol {target} / {left} mol {source}) = {product} mol {target}",
+        why=f"The balanced equation produces {right} mol of {target} for every {left} mol of {source}."))
+    if p["targetUnit"]=="g":
+        steps.append(dict(title=f"Convert {target} to grams",
+            calculation=f"{product} mol × {p['targetMass']} g/mol = {batches*output} g {target}",
+            why=f"Multiply by the molar mass of {target} to express the product amount in grams."))
+    return steps
+
+
+def grade_practice(d,p,equation,reason,answer,correct):
+    failures=d.get("previousFailures",0)
+    if type(failures) is not int or not 0<=failures<=2:
+        raise CoachError("Please reopen the practice problem.")
+    context=dict(mode="practice",params=p,equation=equation,reasoning=reason,
+                 submittedAnswer=d["answer"],verifiedTarget=answer,numericalMatch=correct)
+    task="""Assess this student's stoichiometry reasoning using only the supplied practice
+equation and classroom molar masses. Accept equivalent calculations and implicit equal mole ratios.
+A guess, off-topic response or contradictory calculation is invalid. Use numericalMatch for the final
+quantity and unit. Return JSON with a boolean valid and a brief, supportive feedback string.
+If correct and valid, confirm what worked without asking a follow-up question."""
+    final=failures==2
+    if final:
+        steps=practice_steps(p)
+        context["verifiedSteps"]=steps
+        task+="""
+If numericalMatch is false OR the reasoning is invalid, this is the last attempt. Explain
+the student's first error in feedback. Include stepExplanations, an array of short English
+strings, one per verifiedSteps entry in order. Teach why each conversion works, connecting
+it to the student's mistake. The app displays the verified calculations and answer.
+Do not repeat calculations, ask another question, or ask the student to retry."""
+    else:
+        task+="""
+For an incorrect submission identify the issue in one sentence. Do not give the solution,
+answer, intermediate values or hints. The student will try again independently."""
+    result=ai(task,context)
+    if type(result.get("valid")) is not bool:
+        raise CoachError("We couldn’t check your work. Please submit again. This attempt did not count.")
+    passed=correct and result["valid"]
+    if final and not passed:
+        notes=result.get("stepExplanations")
+        if isinstance(notes,list) and len(notes)==len(steps):
+            for step,text in zip(steps,notes):
+                if isinstance(text,str) and 0<len(text.strip())<=450:
+                    step["why"]=text.strip()
+        feedback=result.get("feedback")
+        if not correct and result["valid"]:
+            feedback="Your final quantity or unit needs a correction. Compare your work with the steps below."
+        elif not isinstance(feedback,str) or not 0<len(feedback.strip())<=1000:
+            feedback="Compare your calculation with the steps below."
+        return dict(ok=False,guided=True,answer=answer,feedback=feedback,steps=steps)
+    feedback=field(result,"feedback",1400)
+    if not correct and result["valid"]:
+        feedback="Check the final quantity and its unit."
+    return dict(ok=passed,feedback=feedback,answer=answer if passed else "")
+
+
 def check(d):
     mode=d.get("mode")
     if mode=="practice":
@@ -400,18 +469,19 @@ def check(d):
     clean=raw.strip().lower()
     u="mol" if clean.endswith("mol") else ("g" if clean.endswith("g") else unit)
     v=float(clean.removesuffix("mol").removesuffix("g").strip())
-    correct=(u==unit and v==expected) if mode=="practice" else matches(v,u,p,amount)
-    if d.get("local") is True and mode=="revise":
+    if mode=="practice":
+        return grade_practice(d,p,equation,reason,answer,u==unit and v==expected)
+    correct=matches(v,u,p,amount)
+    if d.get("local") is True:
         valid,message=local_reasoning(reason)
     else:
         result=ai("""Assess the student's explanation for a beginner stoichiometry exercise. Use the provided
-verified target and actual amount. For practice, use only the supplied new reaction and its whole-number classroom molar masses. Use whole numbers in practice feedback.
+verified target and actual amount.
 Accept equivalent valid calculations with an implicit
 1:1 ratio, reject a guessed or contradictory answer. Give specific feedback on the first misconception
 in at most two sentences, without giving the final answer when retrying.
 If valid is true, give concise affirmative feedback and no new tasks or follow-up questions.
-If you require any more explanation or correction, valid MUST be false. Never give hints before a
-practice submission. Return {"valid":true,"feedback":"..."}.""",
+If you require any more explanation or correction, valid MUST be false. Return {"valid":true,"feedback":"..."}.""",
              dict(mode=mode,params=dict(p,given=amount),submittedAnswer=d.get("answer",""),equation=equation,
                   reasoning=reason,verifiedTarget=answer,numericalMatch=correct))
         valid=result.get("valid") is True

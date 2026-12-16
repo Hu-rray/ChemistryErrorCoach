@@ -39,7 +39,7 @@ function how(){
  ["Review your reasoning","Confirm what the coach recognizes in your solution."],
  ["Learn through questions","Explore the mistake and receive hints when needed. If your answer is correct, explain why it works. You can use two hints and review a sample explanation if you’re still unsure."],
  ["Correct your work","Revise your original solution yourself."],
- ["Practice independently","Solve a new problem without hints or answers."]].map(([h,p],i)=>`<section class="card"><h2>${i+1}. ${h}</h2><p>${p}</p></section>`).join("")}</div>`+actions(button("records","Learning history","secondary")+button("new","Get started →"),"between");
+ ["Practice independently","Try a new problem on your own. After three unsuccessful attempts, review the worked solution."]].map(([h,p],i)=>`<section class="card"><h2>${i+1}. ${h}</h2><p>${p}</p></section>`).join("")}</div>`+actions(button("records","Learning history","secondary")+button("new","Get started →"),"between");
 }
 function submit(){
  const photos=s.tab==="photos";
@@ -175,23 +175,39 @@ async function loadExercise(){
   practiceFeedback:"",practiceTries:0,completed:null});
  go("practice");
 }
+function practiceReview(a,p){
+ const result=s.completed;
+ return progress(3)+`<section class="practice card worked">
+ <div class="label">Practice · 3 attempts</div><h1>Let’s work through it</h1>
+ <div class="equation">${esc(a.balanced)}</div>
+ <p>${esc(a.question)}${a.excess?" Assume all other reactants are in excess.":""}</p>
+ <details><summary>Your last attempt</summary><p class="pre">${esc(s.practiceReason)}</p><strong>Final answer · ${esc(s.practiceAnswer)}</strong></details>
+ ${note(result.feedback,"bubble")}
+ <h2>Worked solution</h2>
+ <ol>${result.steps.map(step=>`<li><h3>${esc(step.title)}</h3><p>${esc(step.why)}</p><p class="math-line">${esc(step.calculation)}</p></li>`).join("")}</ol>
+ <div class="notice"><strong>Correct answer · ${esc(result.answer)} ${esc(p.target)}</strong></div>
+ ${actions(button("practice-summary","Continue to Summary →"))}</section>`;
+}
 function practice(){
  const a=s.exercise,p=a.params;
+ if(s.completed?.guided)return practiceReview(a,p);
  return progress(3)+button("back-learn","← Back","back")+`<section class="practice card"><div class="label-line"><h1>Try it on your own</h1>${icon("paper")}</div>
  <p>Apply what you have learned to a new problem.</p><hr><div class="label-line"><div class="label">New problem</div>${button("different","Different problem","secondary swap")}</div>
  <div class="equation">${esc(a.balanced)}</div><p>${esc(a.question)}${a.excess?" Assume all other reactants are in excess.":""}</p>
  <p class="small">Use these rounded molar masses: ${esc(p.source)} = ${esc(p.sourceMass)} g/mol, ${esc(p.target)} = ${esc(p.targetMass)} g/mol. Enter a whole number.</p>
  ${form("practice")}
- <div class="lock">${icon("lock")}You can type or upload your work. No hints are given during practice.</div>
+ <div class="lock">${icon("lock")}Attempt ${s.practiceTries+1} of 3 · After three unsuccessful attempts, you’ll see a worked solution.</div>
  ${s.practiceFeedback?note(s.practiceFeedback,"warning"):""}
  ${actions(button("check-practice","Submit my work →"))}</section>`;
 }
 function summary(){
+ const reviewed=s.completed.guided;
+ const learned=s.learned.guided?"You reviewed an example explanation":s.a.correct?"You explained your reasoning":"You understood your mistake";
  const a=s.a,p=s.exercise.params,units=[p.givenUnit,...(p.givenUnit==="g"?["mol"]:[]),"mol",...(p.targetUnit==="g"?["g"]:[])];
  const points=[...(p.givenUnit==="g"?["Convert grams to moles using molar mass."]:[]),"Apply the mole ratio from a balanced equation.",...(p.targetUnit==="g"?["Convert moles back to mass."]:[])];
- return progress(4)+`<section class="result"><div class="result-top"><span class="success">${icon("check")}</span><h1>Great work!</h1>
- <p>${s.learned.guided?"You reviewed an example explanation":a.correct?"You explained your reasoning":"You understood your mistake"} and solved a new problem on your own.</p></div><hr>
- <div class="three scores">${[["Initial answer",a.initial,a.correct?"Correct":"Needs revision"],[s.learned.guided?"Guided review":a.correct?"Verified answer":"Revised answer",s.learned.answer,s.learned.guided?"Example reviewed":a.correct?"Explained":"Corrected"],["New problem",s.completed.answer+" "+p.target,"Independent"]].map(([h,n,t],i)=>`<div>${h}<strong class="${i||a.correct?"good":""}">${esc(n)}</strong><span class="small">${t}</span></div>`).join("")}</div><hr>
+ return progress(4)+`<section class="result"><div class="result-top"><span class="success">${icon("check")}</span><h1>${reviewed?"Practice complete":"Great work!"}</h1>
+ <p>${learned} and ${reviewed?"reviewed the practice solution after three attempts":"solved a new problem on your own"}.</p></div><hr>
+ <div class="three scores">${[["Initial answer",a.initial,a.correct?"Correct":"Needs revision"],[s.learned.guided?"Guided review":a.correct?"Verified answer":"Revised answer",s.learned.answer,s.learned.guided?"Example reviewed":a.correct?"Explained":"Corrected"],[reviewed?"Correct answer":"New problem",s.completed.answer+" "+p.target,reviewed?"Solution reviewed":"Independent"]].map(([h,n,t],i)=>`<div>${h}<strong class="${i===2&&reviewed?"":i||a.correct?"good":""}">${esc(n)}</strong><span class="small">${t}</span></div>`).join("")}</div><hr>
  <h2>What you learned</h2><p class="small">${esc(s.exercise.balanced)} · ${esc(s.exercise.displayAmount)} ${esc(p.givenUnit)} ${esc(p.source)} → ${esc(s.completed.answer)} ${esc(p.target)}</p>${points.map(v=>`<p class="learned">${icon("check")}${v}</p>`).join("")}
  <h2>Remember for next time</h2>${!a.local?`<p>${esc(a.concept)}</p>`:""}<div class="units">${units.map(u=>`<b>${esc(u)}</b>`).join(" → ")}</div>
  ${actions(button("home","Back to home","text-link")+button("new","Start another problem","secondary")+button("different","Practice again →"),"between")}</section>`;
@@ -208,7 +224,7 @@ function logResult(){
  try{
   const key="chemistry-coach-history";
   const history=JSON.parse(localStorage.getItem(key)||"[]");
-  history.push({time:new Date().toISOString(),seconds:Math.round((Date.now()-s.started)/1000),correct:s.a.correct,guided:!!s.learned?.guided,hints:s.hints,tries:s.tries,practiceTries:s.practiceTries,local:s.a.local});
+  history.push({time:new Date().toISOString(),seconds:Math.round((Date.now()-s.started)/1000),correct:s.a.correct,guided:!!s.learned?.guided,hints:s.hints,tries:s.tries,practiceTries:s.practiceTries,practiceGuided:!!s.completed?.guided,local:s.a.local});
   localStorage.setItem(key,JSON.stringify(history.slice(-100)));
  }catch{}
 }
@@ -223,7 +239,7 @@ async function run(act){
  if(act==="records"){
   let rows=[];
   try{rows=JSON.parse(localStorage.getItem("chemistry-coach-history")||"[]")}catch{}
-  const content=rows.slice(-10).reverse().map(r=>`<div class="step"><strong>${esc(new Date(r.time).toLocaleString())}</strong><br>${r.correct?"Initially correct":"Revised answer"}${r.guided?" · Example reviewed":""} · ${esc(r.hints)} hints · ${esc(r.practiceTries)} practice submissions · ${esc(r.seconds)} s</div>`).join("");
+  const content=rows.slice(-10).reverse().map(r=>`<div class="step"><strong>${esc(new Date(r.time).toLocaleString())}</strong><br>${r.correct?"Initially correct":"Revised answer"}${r.guided?" · Example reviewed":""} · ${esc(r.hints)} hints · ${esc(r.practiceTries)} practice submissions${r.practiceGuided?" · Solution reviewed":""} · ${esc(r.seconds)} s</div>`).join("");
   popup("Learning history",'<p>Recent completed problems on this browser.</p>'+(content||'<p>No completed problems yet.</p>'),rows.length?button("erase","Clear history","secondary"):"");return;
  }
  if(act==="erase"){popup("Clear saved history?","<p>This removes learning records on this browser.</p>",button("erase-yes","Clear history"));return}
@@ -288,6 +304,10 @@ async function run(act){
   if(s.choice===s.a.answerIndex)s.revise=true;
   else s.retry=true;
  }else if(act==="revise")s.revise=true;
+ else if(act==="practice-summary"){
+  if(s.page!=="practice"||!s.completed?.guided)return;
+  logResult();go("summary");return;
+ }
  else if(act==="practice"){
   if(s.exercise)go("practice");else await loadExercise();
   return;
@@ -318,13 +338,18 @@ async function run(act){
  }
  else if(act==="check-revise"||act==="check-practice"){
   const mode=act.slice(6),reason=s[mode+"Reason"].trim(),answer=s[mode+"Answer"]||"";
+  if(mode==="practice"&&s.completed)return;
   if(mode==="practice"&&s.practicePhoto&&!s.transcript&&(!reason||!answer.trim()))throw Error("Click Read photo to transcribe your work, or complete both fields by typing.");
   if(!reason||!answer.trim())throw Error("Show your reasoning and complete all fields first.");
-  const problem=mode==="practice"?{practiceId:s.exercise.id}:{params:s.a.params,equation:s.a.balanced,question:s.a.explain};
+  const problem=mode==="practice"?{practiceId:s.exercise.id,previousFailures:s.practiceTries}:{params:s.a.params,equation:s.a.balanced,question:s.a.explain};
   const result=await api("check",{...problem,local:s.a.local,mode,reason,answer});
   if(mode==="practice"){
    s.practiceTries++;
-   if(result.ok){s.practicePhoto=null;s.transcript=null;s.completed=result;logResult();go("summary");return}
+   if(result.ok||result.guided){
+    s.practicePhoto=null;s.transcript=null;s.practiceFeedback="";s.completed=result;
+    if(result.guided){go("practice");return}
+    logResult();go("summary");return;
+   }
    s.practiceFeedback=result.feedback;
   }else{
    s.tries++;

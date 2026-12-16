@@ -53,6 +53,12 @@ After both hints, try once more or select **I’m still not sure**. If the reaso
 3. If you already typed an answer, choose **Use transcription** to replace it or **Close** to keep it. Review **Show your reasoning** and **Final answer**. Correct any `[?]` marks and check that the number matches the displayed unit.
 4. Select **Submit my work** to grade the contents of the fields. You can skip the photo and type directly into both fields.
 
+### Review a practice solution
+
+Each practice problem allows three graded attempts. A correct solution on any attempt takes you straight to **Summary**. After three unsuccessful attempts, the coach explains what went wrong and shows the calculations, units, and correct answer. Expand **Your last attempt** to compare your work. Select **Continue to Summary** when you are ready.
+
+The summary and learning history mark this outcome as **Solution reviewed**. An incomplete form, photo transcription, or failed request does not count as an attempt. Returning to the same exercise keeps your attempt count. Each new exercise starts at attempt one.
+
 ### Choose another practice problem
 
 The coach generates new problems from your work. It keeps the same type of unit conversion and avoids the original equation and the ten most recent equations. Use the reaction and rounded classroom molar masses displayed for each new problem.

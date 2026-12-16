@@ -13,6 +13,62 @@ def request(**change):
                      attempt="I used 4 g as 4 mol.",diagnosis="Did not convert mass to moles.",
                      reflection="I should divide by molar mass.",recent=[]),**change)
 
+class PracticeReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.q=practice.build("CH4 + 2O2 -> CO2 + 2H2O","CH4","H2O",16,"g","g")
+        self.entry=dict(mode="practice",practiceId=self.q["id"],reason="I multiplied by two.",answer="32")
+
+    def test_third_incorrect_attempt_only(self):
+        notes=["First count moles.","Check the two coefficients.","Now convert to grams."]
+        with patch.object(coach,"ai",return_value=dict(valid=False,feedback="You used a mass ratio.",
+                                                       stepExplanations=notes)) as model:
+            for n in (0,1):
+                res=coach.check(dict(self.entry,previousFailures=n))
+                self.assertFalse(res["ok"])
+                self.assertEqual(res["answer"],"")
+                self.assertNotIn("steps",res)
+                self.assertNotIn("verifiedSteps",model.call_args.args[1])
+            res=coach.check(dict(self.entry,previousFailures=2))
+            self.assertFalse(res["ok"])
+            self.assertTrue(res["guided"])
+            self.assertEqual(res["answer"],"36 g")
+            self.assertEqual(model.call_count,3)
+            self.assertEqual([step["why"] for step in res["steps"]],notes)
+            self.assertEqual([step["calculation"] for step in res["steps"]],[
+                "16 g ÷ 16 g/mol = 1 mol CH₄",
+                "1 mol CH₄ × (2 mol H₂O / 1 mol CH₄) = 2 mol H₂O",
+                "2 mol × 18 g/mol = 36 g H₂O"])
+
+    def test_third_correct_submission_is_independent(self):
+        with patch.object(coach,"ai",return_value=dict(valid=True,feedback="Correct.")):
+            res=coach.check(dict(self.entry,previousFailures=2,answer="36",reason="16/16 * 2 * 18"))
+            self.assertTrue(res["ok"])
+            self.assertNotIn("steps",res)
+            self.assertNotIn("guided",res)
+
+    def test_incorrect_reasoning_all_unit_pairs(self):
+        with patch.object(coach,"ai",return_value=dict(valid=False,feedback="Review the ratio.")):
+            for start in practice.UNITS:
+                for end in practice.UNITS:
+                    q=practice.build("CH4 + 2O2 -> CO2 + 2H2O","CH4","H2O",16 if start=="g" else 1,start,end)
+                    answer="36" if end=="g" else "2"
+                    res=coach.check(dict(self.entry,practiceId=q["id"],previousFailures=2,answer=answer))
+                    self.assertEqual(res["answer"],answer+" "+end)
+                    self.assertTrue(res["guided"])
+                    self.assertEqual(len(res["steps"]),1+(start=="g")+(end=="g"))
+                    self.assertTrue(res["steps"][-1]["calculation"].endswith(answer+" "+end+" H₂O"))
+
+    def test_incomplete_or_ungraded_work_does_not_reveal_solution(self):
+        with patch.object(coach,"ai",return_value={"feedback":"Missing assessment"}) as model:
+            for change in (dict(previousFailures=-1),dict(previousFailures=True),dict(previousFailures=3),
+                           dict(answer=""),dict(answer="text"),dict(reason="[?]")):
+                with self.assertRaises(coach.CoachError):
+                    coach.check(self.entry|{"previousFailures":2}|change)
+            model.assert_not_called()
+            with self.assertRaises(coach.CoachError):
+                coach.check(dict(self.entry,previousFailures=2))
+
+
 class GenerationTests(unittest.TestCase):
     def test_methane_is_whole_from_question_to_grading(self):
         methane=sample(equation="CH4 + 2O2 -> CO2 + 2H2O",source="CH4",target="H2O",given=8.00,
