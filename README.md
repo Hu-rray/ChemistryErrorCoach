@@ -1,61 +1,105 @@
 # Chemistry Error Coach
 
-## 실행과 종료
+Chemistry Error Coach helps students work through introductory stoichiometry problems. Upload a photo of your handwritten work or type your solution, check what the coach understood, and explain or correct your reasoning. Then solve a new problem independently.
 
-1. Windows에서 Start-ChemistryCoach.cmd를 더블클릭합니다. 설치된 Python 3.11과 Windows curl을 사용합니다. 별도 pip 설치는 필요 없습니다.
-2. 브라우저에서 http://127.0.0.1:8017/ 을 엽니다. 한 PC에서만 접속할 수 있습니다.
-3. Stop-ChemistryCoach.cmd를 더블클릭하면 이 앱의 로컬 서버가 종료됩니다. 브라우저를 닫는 것만으로 서버가 종료되지는 않습니다.
+## Quick start on Windows
 
-## 첫 사용
+1. Download and extract the repository, or clone it with Git.
+2. Make sure Python and `curl.exe` are available. The app uses the Python standard library, so there are no packages to install with `pip`.
+3. Double-click [Start-ChemistryCoach.cmd](Start-ChemistryCoach.cmd). If your browser does not open automatically, visit [http://127.0.0.1:8017/](http://127.0.0.1:8017/).
+4. Select **Try an example** to explore the review and coaching steps without an API key. For your own problems, photo transcription, or **Practice**, [set up TAMU access](#set-up-tamu-access).
+5. When you finish, double-click [Stop-ChemistryCoach.cmd](Stop-ChemistryCoach.cmd). Closing the browser tab leaves the server running.
 
-- Try an example은 슬라이드에 나온 반응과 몰질량을 사용하는 예제입니다. Confirm & analyze의 예시 분석과 Learn 단계는 로컬에서 처리합니다. Practice 출제와 연습 답안 채점에는 TAMU 토큰을 사용합니다. 자유로운 풀이 설명이나 다른 문제를 검토하려면 Analyze with TAMU를 선택하세요.
-- Start a new problem에서 Upload photos 또는 Enter text를 선택합니다. 문제와 풀이를 각각 올리거나 한 사진에 두 가지를 모두 담아도 됩니다. 브라우저에서 열 수 있는 선명한 JPEG/PNG를 권장합니다.
-- 사진은 Review my work를 누를 때 TAMU 모델로 전송합니다. 별도 OCR 프로그램은 사용하지 않습니다. 학생 이름이나 학번은 사진에서 가려 주세요. Review에서 숫자, 단위, 화학식, 문제와 풀이를 확인하고 불확실한 [?]를 고친 뒤 Confirm & analyze를 누릅니다.
-- 답이 맞으면 풀이를 설명합니다. 틀리면 질문에 응답하고 Hint나 Explain this step을 확인한 뒤 풀이와 수치를 수정합니다.
-- Practice에서는 힌트 없이 풀이와 최종 수치를 입력합니다. 수치 입력칸 오른쪽의 단위를 사용하세요. 제출 후에는 결과를 검토할 수 있습니다. Summary에서 처음 답과 수정 결과, 연습 문제 결과를 확인합니다.
-- How it works → Learning history에서 최근 기록을 보거나 지울 수 있습니다. 완료 시각, 소요 시간, 최초 정오 여부, 힌트와 시도 횟수, 연습 제출 횟수, 모드만 브라우저에 최대 100건 저장합니다. 최근 10건을 표시합니다. 페이지를 새로고침하거나 Home으로 이동하면 진행 중인 입력은 초기화됩니다.
+**Can several people use the app?** Yes. Each person can download and run a separate copy on their own computer. The address `127.0.0.1` always refers to the device opening the page. Sharing that link with a classmate or opening it on your phone will not connect to the server on your PC. This version does not provide a shared website.
 
-## 테스트용 예시
+**Do I need Python 3.11?** Python 3.11 and 3.14 both passed the local tests. The launchers first look for `%LOCALAPPDATA%\Programs\Python\Python311\python.exe`. If that file is absent, they use the `python` command on your PATH. If you already have Python 3.14 on your PATH, you do not need to install 3.11.
 
-2H₂ + O₂ → 2H₂O, H₂ = 2.00 g/mol, H₂O = 18.0 g/mol. 산소 과량, 수소 4.00 g.
-예제 오답 72.0 g에서 Grams of hydrogen을 선택하고 수정합니다.
+## Set up TAMU access
 
-- 수정 풀이 예시  `4.00 / 2.00 = 2.00 mol H₂. The ratio is 2:2, so 2.00 × 18.0 = 36.0 g H₂O.`  최종 수치 36.0
-- 연습 문제는 매번 달라집니다. 화면의 반응식과 제시된 몰질량을 사용하세요.
-- 처음부터 정답인 경우를 보려면 Try an example의 Review에서 오른쪽 풀이를 36.0 g H₂O로 수정한 뒤 진행하세요.
+Create a plain text file named `.env` next to `server.py`. Replace the placeholder with your authorized TAMU project key.
 
-## 연결과 범위
+```dotenv
+TAMU_OPENAI_API_KEY=your-tamu-billing-key
+TAMU_OPENAI_BASE_URL=https://gateway.api.tamu.ai/v1
+TAMU_MODEL=gpt-6-astra
+```
 
-TAMU 모델은 기존 TAMU-GPT-Student-Package의 Python 클라이언트에서 가져온 연결 코드를 사용합니다. 형제 폴더 TAMU-GPT-Student-Package의 .env를 읽습니다. 별도로 이 앱 폴더에 .env를 만들면 해당 파일이 우선합니다. 설정 이름은 TAMU_OPENAI_API_KEY, TAMU_OPENAI_BASE_URL, TAMU_MODEL입니다. 키는 브라우저에 전달하지 않습니다. 일반 OpenAI 계정으로 전환하지 않습니다.
+- If the app has no local `.env`, it looks for `../TAMU-GPT-Student-Package/.env`. It reads one file and does not merge settings from both.
+- Keep your key private. Git ignores `.env`. The Python server uses the key to contact the TAMU gateway and does not send it to the browser. The client only supports the gateway and model shown above.
+- Select **TAMU access** in the footer to check model availability. If access is blocked, check your Cloudflare WARP connection and sign in to TAMU again.
 
-TAMU access 버튼으로 모델 접근을 확인합니다. 접속이 막히면 Cloudflare WARP 연결과 TAMU 재로그인을 확인하세요. 사진 판독과 TAMU 분석 및 설명 검증은 TAMU 사용량에 반영됩니다. 클라이언트는 curl 전송용 임시 JSON을 요청 종료 시 삭제하며 앱의 사진 보관함은 없습니다. 기관 측 데이터 처리 정책은 별도입니다.
+## Try the built-in example
 
-현재 지원 범위는 반응물 하나의 양으로 생성물의 질량 또는 몰수를 구하는 기초 화학량론입니다. 다른 반응물은 과량으로 가정합니다. 문제에 쓰인 몰질량을 명시하면 결과가 일관됩니다. 학생이 처음 제출한 문제는 TAMU가 추출한 계수와 몰질량으로 Python이 계산합니다. 연습 문제는 Python이 원자 수, 계수, 단위를 확인하고 앱에 내장된 수업용 원자량으로 몰질량을 계산합니다. 화학적 실현 가능성이나 문장의 정확성을 전부 검증하지는 않으며 유효숫자 표기만으로 감점하지 않습니다. 로컬 예제의 풀이 확인은 간단한 키워드 규칙입니다. 연습 문제는 원본과 같은 종류의 단위 변환을 유지하면서 물질과 몰비, 시작량을 바꿉니다. 한계 반응물, 수득률 등은 지원 범위 밖입니다.
+Select **Try an example** and then **Confirm & analyze**. The example asks how much water forms when 4.00 g of hydrogen reacts with excess oxygen.
 
-로컬 회귀 테스트는 이 폴더에서 `python -B -m unittest test_coach test_practice test_usage`로 실행합니다.
+**2H₂ + O₂ → 2H₂O**
 
-## 다양한 연습 문제
+Use 2.00 g/mol for H₂ and 18.0 g/mol for H₂O. The sample solution gives 72.0 g. Select **Grams of hydrogen** to identify what the starting quantity represents, then correct the calculation.
 
-새 문제가 필요할 때마다 원문, 학생의 풀이와 설명, 분석한 개념, 받은 피드백, 최근 생성한 문제의 반응식과 수치를 TAMU로 보냅니다. 생성 요청에는 원본 사진이 포함되지 않습니다. 한 번의 요청으로 새 문항 후보를 두 개 생성하고, 검증을 통과한 첫 문항을 보여 줍니다. 원래 단위 변환을 유지하며 원문과 최근 10개의 반응식은 피합니다. 브라우저에는 최근 64개 문항의 반응식, 물질, 양, 단위를 담은 ID를 저장합니다. 학습 기록 삭제 시 이 목록도 지워집니다.
+1. Convert hydrogen to moles. 4.00 g ÷ 2.00 g/mol = 2.00 mol H₂.
+2. Apply the 2:2 mole ratio. 2.00 mol H₂ produces 2.00 mol H₂O.
+3. Convert water to grams. 2.00 mol × 18.0 g/mol = 36.0 g H₂O.
 
-TAMU 연결이 없거나 검증을 통과한 문항이 없으면 오류를 표시합니다. 기존 풀이와 사진은 유지되므로 다시 시도할 수 있습니다. 이전 버전의 탭에서 만든 고정 연습 문제는 새 버전으로 채점할 수 없습니다. 첫 사용 시 새 탭에서 시작하세요.
+Enter `36.0` as the final answer. To see the correct-answer path, restart the example and enter the corrected solution in **Review** before selecting **Confirm & analyze**.
 
-- Different problem으로 새 문제를 고를 수 있습니다. 풀이, 최종 답 또는 사진이 있으면 변경 전에 확인을 받습니다.
-- 답이 틀리거나 Back을 눌렀다가 돌아오면 같은 문제가 유지됩니다.
-- Summary에서 Practice again을 선택하면 원래 문제부터 다시 풀지 않고 같은 유형을 반복할 수 있습니다.
-- 새로운 연습 문제는 표시된 반응식과 수치에 맞춰 채점합니다. 채점 시 TAMU에 풀이와 답안도 전송됩니다. 손글씨 사진 판독과 TAMU 풀이 검토는 기존과 같이 토큰을 사용합니다.
+The local example checks explanations with simple keyword rules. Select **Analyze with TAMU** for a more flexible review. Generating and grading a practice problem always uses TAMU, even after the built-in example.
 
-## TAMU 사용량
+## Work through your own problem
 
-상단 TAMU 버튼에서 입력·출력·합계 토큰을 확인합니다. 하단 This problem은 현재 문제의 누적치입니다. 사진 판독과 재시도도 TAMU 응답에 사용량이 포함되면 반영합니다. 내장 예제의 Learn 단계까지 로컬 처리는 토큰을 쓰지 않습니다. Practice 생성과 채점은 내장 예제에서도 TAMU를 사용합니다. 이번 문제의 수치는 새 문제 시작, 홈 이동 또는 페이지 새로고침 시 초기화됩니다. 완료한 문제의 수치는 Learning history에도 저장됩니다.
+1. **Submit.** Select **Start a new problem**, then **Upload photos** or **Enter text**. You can use one photo for both the problem and your solution, or upload them separately. Use clear JPEG or PNG images and cover names and student IDs before uploading.
+2. **Review.** Select **Review my work**. For photo submissions, this sends the images to TAMU for transcription. No separate OCR software is required. Check the equation, numbers, units, molar masses, and solution. Correct any uncertain text marked `[?]`, then select **Confirm & analyze**.
+3. **Learn.** If your answer is correct, explain why your method works. Otherwise, answer the coach's question and revise your calculation. Use **Hint** or **Explain this step** when available.
+4. **Practice.** Solve a new problem without hints. Type your reasoning or [upload your handwritten work](#submit-handwritten-practice-work). Enter the numerical answer in the unit shown beside the field.
+5. **Summary.** Review your initial answer, corrections, and practice result. Select **Practice again** for another problem of the same type.
 
-This app은 이 PC의 앱에서 집계 기능 설치 이후 기록된 합계입니다. coach-usage.sqlite3 파일에는 총 호출 수, 입력·출력 합계, 누락 건수만 보관합니다. 응답에 사용량이 누락된 경우 + 기호로 불완전한 집계임을 알립니다. 응답을 받지 못한 호출은 집계에 없을 수 있습니다. 학습 기록 삭제와 앱 전체 누계는 별개입니다.
+Going **Home** or refreshing the page clears work in progress.
 
-Shared TAMU project는 기존 TAMU 학생 패키지와 같은 조회 API를 사용합니다. Monthly는 월간 토큰이고 Project는 TAMU가 보고하는 프로젝트 수치입니다. 다른 사용자나 앱의 사용량도 포함될 수 있습니다. Budget, Used, Remaining은 TAMU가 반환한 예산 단위로 표시하며 남은 토큰 수를 의미하지 않습니다. 창을 열거나 Refresh를 누르면 다시 조회합니다. 이 조회에서는 모델을 호출하지 않습니다.
+### Submit handwritten practice work
 
-## Practice 손글씨 풀이 제출
+1. On **Try it on your own**, select **Upload handwritten work** and choose one photo. Select the preview to enlarge it, or use **Replace photo** or **Remove photo**.
+2. Select **Read photo** to send the image to TAMU. This step transcribes the work without giving hints or grading it.
+3. If you already typed a solution, choose **Use transcription** to replace it or **Close** to keep your text. Check **Show your reasoning** and **Final answer**. Correct any `[?]` markers and enter the final number yourself if it is missing or uses a different unit.
+4. Select **Submit my work** to grade the contents of the two fields. You can also type directly into both fields and skip the photo.
 
-1. Try it on your own 화면의 Upload handwritten work에서 풀이 사진 한 장을 선택합니다. 사진을 누르면 확대됩니다. Replace photo와 Remove photo로 교체하거나 제거할 수 있습니다.
-2. Read photo를 누르면 TAMU에 풀이 사진을 전송하고 손글씨를 옮겨 적습니다. 내장 예제에서도 사진 판독에는 TAMU 토큰이 사용됩니다. 풀이에 대한 힌트나 자동 채점은 이 단계에 제공하지 않습니다.
-3. Show your reasoning과 Final answer를 직접 수정할 수 있습니다. 기존에 타이핑한 내용이 있으면 Use transcription을 눌러야 교체됩니다. Close는 기존 입력을 유지합니다. 불확실한 [?] 표시를 수정하고, 사진에 답이 없거나 단위가 다르면 최종 수치를 직접 입력하세요.
-4. Submit my work로 현재 입력칸의 내용을 제출합니다. 사진을 사용하지 않는 경우 기존과 같이 두 칸에 입력하면 됩니다.
+### How practice problems are generated
+
+The app asks TAMU to generate two candidates for each new exercise. The request includes the original problem, your written solution and explanation, the concept being practiced, feedback, and recent exercise details. It excludes the original photos.
+
+Python checks the atom balance, coefficients, and units, then calculates molar masses from a built-in table of classroom atomic weights. The app shows the first candidate that passes validation. It preserves the original unit conversion and avoids the original equation and the ten most recent equations. Use the equation and molar masses displayed for each new problem.
+
+- **Different problem** requests a new exercise. The app asks before replacing work you have typed or uploaded.
+- An incorrect answer or a trip back to the previous step keeps the current exercise.
+- If TAMU is unavailable or neither candidate passes validation, the app shows an error and keeps your work so you can retry.
+- Grading uses the displayed exercise and sends your reasoning and final answer to TAMU. If you still have a fixed exercise open from an older release, start a new session to generate a compatible exercise.
+
+## Supported chemistry
+
+The coach handles single-step problems that ask for the mass or amount in moles of a product, given the amount of one reactant. All other reactants must be in excess. Include the molar masses given in the problem. For student-submitted problems, Python uses the coefficients and molar masses extracted by TAMU.
+
+Limiting-reactant and percent-yield problems are outside the current scope. Validation cannot guarantee that every generated reaction is chemically feasible or that every question is worded correctly. Significant-figure formatting alone does not count as an error.
+
+## Token usage and learning history
+
+Select **TAMU** in the header to see input, output, and total tokens.
+
+| View | What it measures |
+| --- | --- |
+| **This problem** | Usage for the current session, also shown in the footer. Starting a new problem, going home, or refreshing resets the counter. |
+| **This app** | Usage recorded by this installation since tracking began. The local `coach-usage.sqlite3` file stores aggregate call counts, token totals, and the number of responses missing usage data. |
+| **Shared TAMU project** | Project data reported by TAMU, which may include other apps and users. **Monthly** shows monthly tokens. **Project** shows project totals. **Budget**, **Used**, and **Remaining** use TAMU's budget units, not token counts. |
+
+Photo transcription, AI analysis, explanation checks, practice generation, grading, and retries can consume tokens. A `+` indicates an incomplete total. Requests that receive no response may be missing from the count. Opening the usage panel or selecting **Refresh** retrieves project data without calling the model.
+
+Open **How it works → Learning history** to view the ten most recent completed sessions or clear the history. The browser retains up to 100 session summaries, including completion time, duration, initial correctness, hints, attempts, practice submissions, mode, and token usage. It also keeps up to 64 recent exercise identifiers to help avoid repeats. Clearing history removes those identifiers and session summaries but leaves the app-wide usage totals intact.
+
+The app has no photo archive. The TAMU client deletes temporary JSON request files after each request. TAMU's own data handling policies apply to content sent to its service.
+
+## Run the local tests
+
+From the project folder, run the following command.
+
+```powershell
+python -B -m unittest test_coach test_practice test_usage
+```
+
+All 14 tests passed on Python 3.11.9, 3.14.6 (Anaconda), and 3.14.7. The home page, health endpoint, and local example analysis also worked on all three versions. These checks did not call the live TAMU model.
